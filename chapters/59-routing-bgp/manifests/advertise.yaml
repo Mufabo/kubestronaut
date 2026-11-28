@@ -1,0 +1,17 @@
+# Chapter 59 walkthrough: advertise each node's Pod CIDR, and the
+# LoadBalancer addresses of Services labelled bgp=announce.
+apiVersion: cilium.io/v2
+kind: CiliumBGPAdvertisement
+metadata:
+  name: demo
+  labels:
+    advertise: demo
+spec:
+  advertisements:
+    - advertisementType: PodCIDR
+    - advertisementType: Service
+      service:
+        addresses: [LoadBalancerIP]
+      selector:
+        matchLabels:
+          bgp: announce

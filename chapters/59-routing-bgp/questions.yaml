@@ -1,0 +1,238 @@
+- id: ch59-q01
+  type: mcq
+  exams: [CKNE]
+  question: "A LoadBalancer Service has the address `10.59.0.4`, and Pods in the cluster reach it. A server in another rack cannot. Why?"
+  choices:
+    - "The Service has no endpoints"
+    - "The routers outside the cluster have no route for `10.59.0.4`, so the server's packets follow the default route elsewhere"
+    - "LoadBalancer addresses only work for UDP"
+    - "kube-proxy is missing"
+  answer: B
+  explanation: "Inside the cluster, Cilium knows the address. Outside, only routes make it reachable: the nodes must tell the network, with BGP, or answer ARP for it if it lies on their own network (L2 announcements)."
+
+- id: ch59-q02
+  type: mcq
+  exams: [CKNE]
+  question: "What is an autonomous system in BGP?"
+  choices:
+    - "A router that needs no configuration"
+    - "A network under one organization's control with one routing policy, identified by an AS number"
+    - "A Kubernetes cluster with its own control plane"
+    - "A group of IP addresses on one switch"
+  answer: B
+  explanation: "BGP exchanges routes between autonomous systems. ASNs 64512 to 65534 are private, for use inside an organization, like the cluster (65010) and the router (65000) in this chapter."
+
+- id: ch59-q03
+  type: mcq
+  exams: [CKNE]
+  question: "A router stops receiving KEEPALIVE messages from a BGP peer. What happens, and when?"
+  choices:
+    - "Nothing; routes stay until someone removes them"
+    - "When the hold time (90 seconds by default) runs out, the session is declared down and every route learned over it is removed"
+    - "The router retries the TCP connection forever, keeping the routes"
+    - "The routes move to the peer with the shortest AS path"
+  answer: B
+  explanation: "KEEPALIVEs are sent every 30 seconds by default; the hold time is how long a router waits before treating the peer as dead. Then its routes are withdrawn, and traffic moves to other paths, such as the other nodes advertising the same address."
+
+- id: ch59-q04
+  type: mcq
+  exams: [CKNE]
+  question: "What does the AS path of a BGP route do?"
+  choices:
+    - "It lists the routers' IP addresses hop by hop"
+    - "It lists the autonomous systems the advertisement passed through; routers reject routes that contain their own ASN, which prevents loops, and prefer shorter paths"
+    - "It encrypts the route"
+    - "It sets the route's next hop"
+  answer: B
+  explanation: "Each AS prepends its number when it passes an advertisement on. A route that comes back to an AS it already visited is dropped. The next hop is a separate attribute: the address to send packets to."
+
+- id: ch59-q05
+  type: mcq
+  exams: [CKNE]
+  question: "Which Cilium resource says which nodes run BGP, with which local ASN, and which peers they connect to?"
+  choices:
+    - "CiliumBGPAdvertisement"
+    - "CiliumBGPPeerConfig"
+    - "CiliumBGPClusterConfig"
+    - "CiliumBGPNodeConfig"
+  answer: C
+  explanation: "The cluster config selects nodes and lists peers with their addresses, ASNs, and peer config. The peer config sets timers, families, and which advertisements to send; the advertisement says what to advertise; the node config is created by the operator per node and carries the resulting status."
+
+- id: ch59-q06
+  type: mcq
+  exams: [CKNE]
+  question: "Every node's BGP session to the router is established, but the router receives no prefixes. What is the most likely cause?"
+  choices:
+    - "The router's ASN is wrong"
+    - "No CiliumBGPAdvertisement carries the labels that the CiliumBGPPeerConfig's `advertisements` selector asks for"
+    - "The nodes have no Pod CIDRs"
+    - "TCP port 179 is blocked"
+  answer: B
+  explanation: "A wrong ASN or a blocked port prevents the session itself. An established session that sends nothing means the peer config selects no advertisement: compare its `advertisements.matchLabels` with the advertisements' labels."
+
+- id: ch59-q07
+  type: mcq
+  exams: [CKNE]
+  question: "The router shows the LoadBalancer address `10.59.0.0/32` with three paths, one per node, all marked multipath. What happens to client traffic?"
+  choices:
+    - "It all goes to the first node"
+    - "The router spreads connections over the three nodes (ECMP), and each node's Cilium forwards them to an endpoint"
+    - "It is sent to all three nodes at once"
+    - "It is dropped because the routes conflict"
+  answer: B
+  explanation: "Equal-cost paths are installed together; the router picks one per connection, usually by hashing addresses and ports, so a connection stays on one node. With `externalTrafficPolicy: Local`, only nodes with a local endpoint advertise the address."
+
+- id: ch59-q08
+  type: mcq
+  exams: [CKNE]
+  question: "How does Cilium decide which node answers ARP for an L2-announced LoadBalancer address?"
+  choices:
+    - "Every node answers"
+    - "The node with the lowest IP address"
+    - "The nodes compete for a Kubernetes Lease (`cilium-l2announce-<namespace>.<service>`); the holder answers, and another node takes over when the lease expires"
+    - "The node that runs the most endpoints"
+  answer: C
+  explanation: "Only one node may answer, or clients would see the address move between MAC addresses. The lease elects it and moves on failure. All traffic for that address therefore enters through one node at a time."
+
+- id: ch59-q09
+  type: mcq
+  exams: [CKNE]
+  question: "Your nodes and clients share one network, and you have no routers that speak BGP. Which option exposes LoadBalancer addresses?"
+  choices:
+    - "BGP with `PodCIDR` advertisements"
+    - "L2 announcements with a pool from the shared network's address range"
+    - "Static routes on every node"
+    - "A NodePort Service only"
+  answer: B
+  explanation: "L2 announcements need nothing from the network, only that clients and nodes share a broadcast domain and the pool's addresses come from it. BGP needs a router to peer with."
+
+- id: ch59-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Which statement about Cilium's BGP control plane is true?"
+  choices:
+    - "It installs every route its peers send into the nodes' routing tables"
+    - "It advertises routes (Pod CIDRs, Service addresses) to its peers, and does not install routes it learns from them"
+    - "It replaces the cluster's CNI routing between nodes"
+    - "It only works with IPv6"
+  answer: B
+  explanation: "Cilium uses BGP to tell the network about the cluster. Routing between nodes stays as configured (tunnel or native routing), and replies leave through each node's normal routes."
+
+- id: ch59-q11
+  type: task
+  exams: [CKNE]
+  prompt: "Peer every node labelled `rack=r1` (AS 64600) with the top-of-rack router `10.1.1.1` (AS 64500), advertising the nodes' Pod CIDRs."
+  solution: |
+    ```yaml
+    apiVersion: cilium.io/v2
+    kind: CiliumBGPClusterConfig
+    metadata:
+      name: rack-r1
+    spec:
+      nodeSelector:
+        matchLabels:
+          rack: r1
+      bgpInstances:
+        - name: r1
+          localASN: 64600
+          peers:
+            - name: tor
+              peerASN: 64500
+              peerAddress: 10.1.1.1
+              peerConfigRef:
+                name: tor
+    ---
+    apiVersion: cilium.io/v2
+    kind: CiliumBGPPeerConfig
+    metadata:
+      name: tor
+    spec:
+      families:
+        - afi: ipv4
+          safi: unicast
+          advertisements:
+            matchLabels:
+              advertise: tor
+    ---
+    apiVersion: cilium.io/v2
+    kind: CiliumBGPAdvertisement
+    metadata:
+      name: tor
+      labels:
+        advertise: tor
+    spec:
+      advertisements:
+        - advertisementType: PodCIDR
+    ```
+
+    Check with `kubectl get ciliumbgpnodeconfigs -o yaml` (`peeringState: established`) and on the router.
+
+- id: ch59-q12
+  type: task
+  exams: [CKNE]
+  prompt: "Give LoadBalancer Services labelled `expose: bgp` addresses from `198.51.100.0/27`, and advertise those addresses to the existing peers, whose peer config selects advertisements labelled `advertise: tor`."
+  solution: |
+    ```yaml
+    apiVersion: cilium.io/v2
+    kind: CiliumLoadBalancerIPPool
+    metadata:
+      name: public
+    spec:
+      blocks:
+        - cidr: 198.51.100.0/27
+      serviceSelector:
+        matchLabels:
+          expose: bgp
+    ---
+    apiVersion: cilium.io/v2
+    kind: CiliumBGPAdvertisement
+    metadata:
+      name: public-services
+      labels:
+        advertise: tor
+    spec:
+      advertisements:
+        - advertisementType: Service
+          service:
+            addresses: [LoadBalancerIP]
+          selector:
+            matchLabels:
+              expose: bgp
+    ```
+
+    The new advertisement carries the label the peer config already selects, so it is sent on the existing sessions.
+
+- id: ch59-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Announce the LoadBalancer addresses of Services labelled `l2=yes` with ARP on the nodes' interface `eth0`, from the pool `192.168.10.200/29` on that network, and find which node answers for the Service `web` in namespace `shop`."
+  solution: |
+    ```yaml
+    apiVersion: cilium.io/v2
+    kind: CiliumLoadBalancerIPPool
+    metadata:
+      name: lan
+    spec:
+      blocks:
+        - cidr: 192.168.10.200/29
+      serviceSelector:
+        matchLabels:
+          l2: "yes"
+    ---
+    apiVersion: cilium.io/v2alpha1
+    kind: CiliumL2AnnouncementPolicy
+    metadata:
+      name: lan
+    spec:
+      serviceSelector:
+        matchLabels:
+          l2: "yes"
+      interfaces: ["^eth0$"]
+      loadBalancerIPs: true
+    ```
+
+    ```bash
+    kubectl -n kube-system get lease cilium-l2announce-shop.web -o jsonpath='{.spec.holderIdentity}'; echo
+    ```
+
+    `"yes"` is quoted: an unquoted `yes` is a boolean in YAML, and labels must be strings.

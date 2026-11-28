@@ -94,10 +94,9 @@ Each lab runs in its own namespace (Tier 1) or snapshot (Tier 2) so that chapter
 | `calico` | Calico (NetworkPolicy), metrics-server; the default | Parts I to IV, their mocks |
 | `nocni` | no CNI; nodes stay `NotReady` until the reader installs one | Ch. 48 to 50 |
 | `cilium` | Cilium with kube-proxy, Hubble on | default for Parts VI and VII; Ch. 54 changes it per setup |
-| `cilium-kpr` | Cilium kube-proxy replacement, Hubble, egress gateway, Gateway API, LB-IPAM with L2 announcements; WireGuard available, off | Ch. 57, 59 to 60, 65 to 66, 69, 71 |
+| `cilium-kpr` | Cilium kube-proxy replacement, Hubble, egress gateway, Gateway API, LB-IPAM with L2 announcements, the BGP control plane (Chapter 59's lab adds an FRR router container; this replaced a planned `bgp` profile); WireGuard available, off | Ch. 57, 59 to 60, 65 to 66, 69, 71 |
 | `istio` (planned) | `cilium` + Istio (sidecar and ambient) + Gateway API + cert-manager + Prometheus/Jaeger | Ch. 61, 63, 67 to 68, 70 |
 | `multi` (planned) | two clusters with non-overlapping Pod CIDRs and Cilium ClusterMesh | Ch. 62 |
-| `bgp` (planned) | `cilium-kpr` + an FRR router container acting as the upstream | Ch. 59 |
 
 Hardware: Tier 0 needs about 1 GB RAM; the `cilium` profiles about 4 GB, `istio` and `multi` about 8 GB.
 
@@ -238,7 +237,7 @@ The CKNE assumes networking knowledge that the rest of the book does not teach. 
 
 | # | Chapter | Exams | Tier |
 | --- | --- | --- | --- |
-| 59 | Routing to expose networks: BGP fundamentals (taught from scratch), Cilium BGP control plane peering with an FRR router, LB-IPAM pools, L2 announcements, advertising pod and service CIDRs | N | 1 `bgp` |
+| 59 | Routing to expose networks: BGP fundamentals (taught from scratch), Cilium BGP control plane peering with an FRR router, LB-IPAM pools, L2 announcements, advertising pod and service CIDRs (drafted) | N | 1 `cilium-kpr` + FRR |
 | 60 | Egress gateways: why fixed egress IPs matter, Cilium `CiliumEgressGatewayPolicy`, Istio egress gateway, verifying the source IP from outside | N | 1 `cilium-kpr`, `istio` |
 | 61 | Service mesh traffic management: Envoy, Istio sidecar vs ambient (ztunnel, waypoints), retries, timeouts, circuit breaking, weighted routing | N | 1 `istio` |
 | 62 | Cross-cluster service discovery and load balancing: Cilium ClusterMesh, global and shared services, service affinity, the Multi-Cluster Services API, Istio multicluster | N | 1 `multi` |
@@ -353,7 +352,7 @@ Estimates assume one author working part-time; adjust for your pace and any co-a
 - [x] The Part VI simulator (`part6`, 2026-11-21)
 - [x] Chapters 54 to 58 and the Part VII simulator (`part7`, 2026-11-28)
 - [x] The `cilium-kpr` profile (2026-11-21; in CI's network job, which builds it once a chapter uses it)
-- [ ] `bgp`, `istio`, and `multi` profiles stable in CI; Chapters 59 to 68; `part8`, `part9`
+- [ ] `istio` and `multi` profiles stable in CI; Chapters 60 to 68; `part8`, `part9` (Chapter 59 drafted 2026-11-28, on `cilium-kpr` with BGP)
 - [ ] Chapters 69 to 71; `part10`; full simulators `ckne` and `ckne2`
 - [ ] Part V read by a beginner with no networking background
 - **Exit criterion:** every CKNE competency in the coverage matrix is mapped and tested in CI, the heavy profiles run in 8 GB, and a beta reader finishes a full CKNE simulator within 120 minutes above the pass mark after studying the book.
@@ -397,4 +396,4 @@ Estimates assume one author working part-time; adjust for your pace and any co-a
 4. ~~Finish Part IV~~ Done 2026-11-13 (29, 30, and 33 drafted 2026-10-24; 32 on 2026-11-09; 35 on 2026-11-13). The "Minimize base image footprint" gap was closed in 34 on 2026-11-14.
 5. Backlog (2026-11-14): build the Tier 3 devcontainer, so readers without the hardware for Tier 2 have a path. Deferred until outside readers ask for it.
 6. Find the first outside reader, starting with the pilot chapter (04).
-7. CKNE (merged 2026-11-20): Chapters 49 and 50 drafted 2026-11-20/21; Chapters 51 and 52 drafted 2026-11-21; Part VI and its simulator `part6` done 2026-11-21; the `cilium-kpr` profile done 2026-11-21; Chapters 54 to 58 and the Part VII simulator `part7` drafted 2026-11-28; next Part VIII (Chapters 59 to 63) and the `bgp`, `istio`, and `multi` profiles; find a beginner reader for Part V.
+7. CKNE (merged 2026-11-20): Chapters 49 and 50 drafted 2026-11-20/21; Chapters 51 and 52 drafted 2026-11-21; Part VI and its simulator `part6` done 2026-11-21; the `cilium-kpr` profile done 2026-11-21; Chapters 54 to 58 and the Part VII simulator `part7` drafted 2026-11-28; Chapter 59 drafted 2026-11-28 (BGP folded into `cilium-kpr`); next Chapters 60 to 63 and the `istio` and `multi` profiles; find a beginner reader for Part V.

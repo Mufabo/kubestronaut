@@ -1,0 +1,6 @@
+# Chapter 59 walkthrough: the FRR daemons to start (BGP only, besides zebra,
+# which writes the learned routes into the router's routing table).
+bgpd=yes
+vtysh_enable=yes
+zebra_options="  -A 127.0.0.1 -s 90000000"
+bgpd_options="   -A 127.0.0.1"

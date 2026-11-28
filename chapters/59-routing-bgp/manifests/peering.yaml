@@ -1,0 +1,29 @@
+# Chapter 59 walkthrough: every node runs a BGP speaker in AS 65010 and peers
+# with the edge router (AS 65000) at 172.18.59.253. What it advertises comes
+# from the CiliumBGPAdvertisements labelled advertise=demo.
+apiVersion: cilium.io/v2
+kind: CiliumBGPClusterConfig
+metadata:
+  name: demo
+spec:
+  bgpInstances:
+    - name: demo
+      localASN: 65010
+      peers:
+        - name: edge
+          peerASN: 65000
+          peerAddress: 172.18.59.253
+          peerConfigRef:
+            name: demo
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPPeerConfig
+metadata:
+  name: demo
+spec:
+  families:
+    - afi: ipv4
+      safi: unicast
+      advertisements:
+        matchLabels:
+          advertise: demo

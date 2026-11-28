@@ -12,16 +12,22 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## A
 
 - **ACK**: TCP flag that acknowledges received data. Shown as `.` in tcpdump. (42)
+- **Advertise / withdraw** (BGP): announce that a prefix can be reached through you, or take that back. (59)
 - **Agent** (CNI): the plugin's long-running Pod on every node, usually from a DaemonSet; it installs the binary and configuration and maintains the node's routes and rules. (49)
 - **ALPN** (Application-Layer Protocol Negotiation): TLS extension in which client and server agree on HTTP/2 or HTTP/1.1. (44)
 - **Application layer**: the top layer of the TCP/IP model; what programs say to each other (HTTP, DNS, TLS). (38)
 - **ARP** (Address Resolution Protocol): finds the MAC address that belongs to an IP address on the local network, by broadcast. (39)
 - **ARP cache / neighbour table**: a host's stored IP-to-MAC mappings, shown by `ip neigh`. (39)
+- **AS number** (ASN): an autonomous system's number; 64512 to 65534 are private. (59)
+- **AS path**: the autonomous systems a BGP advertisement passed through; prevents loops, and shorter is preferred. (59)
 - **Authoritative server**: a DNS server that holds a zone's records and gives the official answers for it. (43)
+- **Autonomous system** (AS): a network under one organization's control with one routing policy, identified by an AS number. (59)
 
 ## B
 
 - **Base chain** (nftables): a chain attached to a netfilter hook. (46)
+- **BGP** (Border Gateway Protocol): the internet's routing protocol between autonomous systems, over TCP port 179; also how clusters advertise their addresses to routers. (59)
+- **BGP peer / session**: two BGP routers that exchange routes, over one TCP connection that stays open. (59)
 - **Block** (IPAM): a fixed-size piece of a pool that one node owns, such as a Calico `/26` or a Cilium multi-pool `/28`; nodes claim more blocks as they need them. (50)
 - **Bridge** (Linux): a software switch in the kernel; interfaces attached to it become its ports. (39)
 - **Broadcast address**: an address that reaches every host on a network: `ff:ff:ff:ff:ff:ff` in Ethernet, all host bits 1 in an IPv4 subnet. (39, 40)
@@ -75,7 +81,9 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## E
 
+- **eBGP / iBGP**: BGP between different autonomous systems, and inside one. (59)
 - **eBPF**: small programs loaded into the Linux kernel and attached to interfaces or other hooks; Cilium's data plane. (49)
+- **ECMP** (equal-cost multipath): several equally good next hops for one prefix, used together; a router spreads connections over them. (59)
 - **Egress gateway**: a chosen exit point where outgoing traffic is SNATed to a known address. (41; Chapter 60)
 - **Encapsulation**: each layer wrapping the data of the layer above in its own header. (38)
 - **Encapsulation overhead**: the bytes an overlay adds to every packet; 50 for VXLAN over IPv4, 20 for IP-in-IP. (49)
@@ -110,6 +118,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Header**: the information in front of a packet's payload: addresses and handling instructions. (38)
 - **Headless Service**: a Service with `clusterIP: None`; its DNS name returns the Pods' addresses instead of a virtual IP. (53)
 - **Health check node port** (`healthCheckNodePort`): the port on which kube-proxy tells a load balancer whether a node has a local endpoint of a LoadBalancer Service with `externalTrafficPolicy: Local` (200 or 503). (55)
+- **Hold time**: how long a BGP router waits without hearing from a peer before declaring the session down and removing its routes (90 seconds by default; KEEPALIVEs every 30). (59)
 - **Hook** (netfilter): a fixed point on a packet's path where rules run: PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING. (46)
 - **Hop**: one router on a path. (41)
 - **Host**: a device that sends and receives data, with an IP address. (38)
@@ -148,10 +157,12 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## L
 
+- **L2 announcement**: a node answering ARP (or NDP) for an address that no interface has, so hosts on the same network send its packets to that node. (59)
 - **L2, L3, L4, L7**: OSI layer numbers in everyday use: link, network (IP), transport (ports), application (HTTP). (38)
 - **Label** (DNS): one dot-separated part of a name. (43)
 - **Layer**: one level of the protocol stack, solving one problem and relying on the layer below. (38)
 - **LB-IPAM**: Cilium's feature that assigns external addresses to LoadBalancer Services from CiliumLoadBalancerIPPools. (53)
+- **Lease** (Kubernetes): an object one holder renews regularly; used for leader election, such as the node that answers ARP for an address. (59)
 - **Link**: a connection between two devices: a cable, radio, or veth pair. (38)
 - **Link layer**: the TCP/IP layer that carries frames across one link (Ethernet). (38)
 - **Link-local address**: valid only on one link: `169.254.0.0/16` in IPv4, `fe80::/10` in IPv6. (40)
@@ -233,8 +244,10 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Resource record**: one DNS entry: name, type, TTL, data. (43)
 - **Retransmission**: TCP sending an unanswered segment again, such as a SYN with the same sequence number after one second. (52)
 - **Reverse lookup**: finding the name of an address, through a PTR record. (43)
+- **RIB** (routing information base): a router's table of every route it learned, from which it picks the best per prefix. (59)
 - **Root** (DNS): the top of the name tree, the final dot of a fully qualified name. (43)
 - **Router**: a device that forwards packets between networks by IP address. (39, 41)
+- **Routing protocol**: a protocol with which routers tell each other which addresses they can reach, so routes change with the network. (59)
 - **Routing table**: a host's list of routes, shown by `ip route`. (41)
 - **RST**: TCP flag that refuses or aborts a connection. (42)
 - **Rule** (iptables): matches plus a target. (46)
@@ -279,6 +292,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Thick plugin** (Multus): Multus as a node daemon plus the small `multus-shim` binary the runtime calls. (51)
 - **TLS** (Transport Layer Security): encryption, integrity, and authentication on top of TCP. (44)
 - **Top-level domain** (TLD): a label directly under the DNS root, such as `com` or `internal`. (43)
+- **Top-of-rack switch** (ToR): the switch at the top of a server rack, often also the router that the rack's servers peer with. (59)
 - **Topology hints**: `hints.forZones` and `hints.forNodes` on EndpointSlice endpoints, written for `trafficDistribution`; a proxy that honors them prefers nearby endpoints. (55)
 - **Traffic distribution** (`trafficDistribution`): a Service's preference for nearby endpoints: `PreferSameZone` or `PreferSameNode`, falling back to the others. (55)
 - **Traffic policy** (`externalTrafficPolicy`, `internalTrafficPolicy`): `Cluster` (any endpoint) or `Local` (only endpoints on the receiving node; keeps the client's address for external traffic). (55)

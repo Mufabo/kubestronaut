@@ -1,0 +1,81 @@
+# Chapter 59 walkthrough: two test servers, one LoadBalancer Service announced
+# over BGP (from 10.59.0.0/24) and one announced with ARP (from 172.18.59.0/28,
+# part of the kind network).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: demo-bgp
+spec:
+  blocks:
+    - cidr: 10.59.0.0/24
+  serviceSelector:
+    matchLabels: {bgp: announce}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-bgp
+  namespace: demo
+  labels: {bgp: announce}
+spec:
+  type: LoadBalancer
+  selector: {app: web}
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: demo-l2
+spec:
+  blocks:
+    - cidr: 172.18.59.0/28
+  serviceSelector:
+    matchLabels: {l2: announce}
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: demo
+spec:
+  serviceSelector:
+    matchLabels: {l2: announce}
+  interfaces: ["^eth0$"]
+  loadBalancerIPs: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-l2
+  namespace: demo
+  labels: {l2: announce}
+spec:
+  type: LoadBalancer
+  selector: {app: web}
+  ports:
+    - port: 80
+      targetPort: 8080

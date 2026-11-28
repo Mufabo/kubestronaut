@@ -21,6 +21,8 @@ values=(
   --set l2announcements.enabled=true
   --set k8sClientRateLimit.qps=10 --set k8sClientRateLimit.burst=20
   --set gatewayAPI.enabled=true
+  # BGP (Chapter 59): Cilium peers with routers and advertises Pod CIDRs and Service addresses.
+  --set bgpControlPlane.enabled=true
   --set hubble.enabled=true --set hubble.relay.enabled=true
   --set operator.replicas=1
   # Tags instead of digests, so the images copied in by kind_preload match.
