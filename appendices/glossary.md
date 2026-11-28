@@ -78,6 +78,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Encapsulation**: each layer wrapping the data of the layer above in its own header. (38)
 - **Encapsulation overhead**: the bytes an overlay adds to every packet; 50 for VXLAN over IPv4, 20 for IP-in-IP. (49)
 - **Endpoint** (Cilium): a Pod (or other workload) that a Cilium agent manages on its node, with an ID and a security identity. (52)
+- **Endpoint conditions**: `ready`, `serving`, and `terminating` on each endpoint of an EndpointSlice; only ready endpoints get new connections. (55)
 - **Endpoints / EndpointSlice**: the objects that list the ready Pod addresses and ports behind a Service; EndpointSlices are the current form. (53)
 - **Ephemeral container**: an extra container that `kubectl debug` adds to a running Pod, in its namespaces, for debugging; it stays until the Pod is deleted. (52)
 - **Ephemeral port**: a random port the kernel picks for the client end of a connection. (42)
@@ -97,6 +98,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **Gateway / next hop**: the router a route points to. (41)
 - **Geneve**: an overlay protocol similar to VXLAN, on UDP port 6081. (45)
+- **Graceful termination**: shutting a Pod down without refusing requests: a preStop hook keeps it serving while the endpoint change spreads, inside `terminationGracePeriodSeconds`. (55)
 - **gRPC**: a remote-procedure-call protocol that runs on HTTP/2. (44)
 
 ## H
@@ -104,6 +106,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Handshake** (TCP): SYN, SYN-ACK, ACK; sets up a connection. (42)
 - **Header**: the information in front of a packet's payload: addresses and handling instructions. (38)
 - **Headless Service**: a Service with `clusterIP: None`; its DNS name returns the Pods' addresses instead of a virtual IP. (53)
+- **Health check node port** (`healthCheckNodePort`): the port on which kube-proxy tells a load balancer whether a node has a local endpoint of a LoadBalancer Service with `externalTrafficPolicy: Local` (200 or 503). (55)
 - **Hook** (netfilter): a fixed point on a packet's path where rules run: PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING. (46)
 - **Hop**: one router on a path. (41)
 - **Host**: a device that sends and receives data, with an IP address. (38)
@@ -208,6 +211,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Port forwarding**: DNAT that publishes an internal service on a router's address and port. (41)
 - **`portmap`**: a chained CNI plugin that implements a Pod's `hostPort` with DNAT rules. (48)
 - **Prefix length**: the number of leading bits that form the network part (`/24`). (40)
+- **preStop hook**: a command or sleep that runs in a container before it gets its termination signal. (55)
 - **Private address**: from the ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`; not routed on the internet. (40)
 - **Private key / public key**: a key pair; what one encrypts or signs, the other decrypts or verifies. (44)
 - **Protocol**: an agreement on message formats and rules between communicating parties. (38)
@@ -217,6 +221,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## R
 
+- **Readiness probe**: the kubelet's regular check of whether a container can serve; its result decides whether the Pod is an endpoint that gets traffic. (55)
 - **Recursive resolver**: a DNS server that finds answers for clients by asking other servers, and caches them. (43)
 - **Resource record**: one DNS entry: name, type, TTL, data. (43)
 - **Retransmission**: TCP sending an unanswered segment again, such as a SYN with the same sequence number after one second. (52)
@@ -264,6 +269,9 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Thick plugin** (Multus): Multus as a node daemon plus the small `multus-shim` binary the runtime calls. (51)
 - **TLS** (Transport Layer Security): encryption, integrity, and authentication on top of TCP. (44)
 - **Top-level domain** (TLD): a label directly under the DNS root, such as `com` or `internal`. (43)
+- **Topology hints**: `hints.forZones` and `hints.forNodes` on EndpointSlice endpoints, written for `trafficDistribution`; a proxy that honors them prefers nearby endpoints. (55)
+- **Traffic distribution** (`trafficDistribution`): a Service's preference for nearby endpoints: `PreferSameZone` or `PreferSameNode`, falling back to the others. (55)
+- **Traffic policy** (`externalTrafficPolicy`, `internalTrafficPolicy`): `Cluster` (any endpoint) or `Local` (only endpoints on the receiving node; keeps the client's address for external traffic). (55)
 - **Transport layer**: the TCP/IP layer that picks the program on a host by port (TCP, UDP). (38)
 - **TTL** (time to live): in IP, a hop counter that each router lowers by one; in DNS, how long an answer may be cached. (41, 43)
 - **Tunnel mode**: a CNI routing mode in which Pod packets between nodes are wrapped in an overlay (VXLAN or Geneve), so the underlay sees only node addresses. (49)
@@ -292,3 +300,4 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## Z
 
 - **Zone** (DNS): the part of the name tree one owner is responsible for, served by its authoritative servers. (43)
+- **Zone** (topology): a failure domain, such as one data center of a cloud region; nodes carry it in the label `topology.kubernetes.io/zone`. (55)

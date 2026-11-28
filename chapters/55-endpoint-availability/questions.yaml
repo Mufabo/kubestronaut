@@ -1,0 +1,167 @@
+- id: ch55-q01
+  type: mcq
+  exams: [CKNE]
+  question: "A Pod of a Deployment fails its readiness probe. What happens to it?"
+  choices:
+    - "The kubelet restarts the container"
+    - "It stays running, and its endpoint is marked not ready, so Services stop sending it new connections"
+    - "The Deployment deletes it and creates a new one"
+    - "It keeps receiving traffic until the liveness probe also fails"
+  answer: B
+  explanation: "Readiness decides whether a Pod receives traffic; liveness decides whether its container is restarted. A failing readiness probe sets the Pod's Ready condition to false, and the EndpointSlice controller marks its endpoint `ready: false` and `serving: false`. The Pod keeps running, and returns to rotation as soon as the probe passes again."
+
+- id: ch55-q02
+  type: mcq
+  exams: [CKNE]
+  question: "`kubectl get endpoints web` prints a warning. Why?"
+  choices:
+    - "The Service has no endpoints"
+    - "The v1 Endpoints API is deprecated since v1.33; EndpointSlices (`discovery.k8s.io/v1`) are the current form"
+    - "kubectl cannot read Endpoints without the `--all-namespaces` flag"
+    - "The Endpoints object was deleted and only EndpointSlices remain"
+  answer: B
+  explanation: "The control plane still writes Endpoints objects, but the API is deprecated and kubectl says so. EndpointSlices carry more: the `serving` and `terminating` conditions, the node and zone of each endpoint, and topology hints. kube-proxy and CNI plugins read EndpointSlices."
+
+- id: ch55-q03
+  type: mcq
+  exams: [CKNE]
+  question: "A Pod is being deleted and is in its preStop sleep, still answering requests. What are its endpoint's conditions?"
+  choices:
+    - "ready: true, serving: true, terminating: false"
+    - "ready: false, serving: true, terminating: true"
+    - "ready: false, serving: false, terminating: false"
+    - "The endpoint is removed from the EndpointSlice at once"
+  answer: B
+  explanation: "When a Pod gets a deletion timestamp, its endpoint becomes `terminating: true`, and `ready` (which means serving and not terminating) becomes false. `serving` keeps following the readiness probe. Proxies send new connections only to ready endpoints, unless every endpoint is terminating; then they may use terminating ones that are still serving."
+
+- id: ch55-q04
+  type: mcq
+  exams: [CKNE]
+  question: "Why do many Deployments add a short preStop sleep to their containers?"
+  choices:
+    - "To give the container time to download its image again"
+    - "Because the kubelet sends SIGTERM only after preStop finishes, a sleep keeps the app serving while every node's proxy removes the endpoint, so no new connection reaches an app that has already stopped"
+    - "Because a Pod without a preStop hook is never removed from its Service"
+    - "To delay the Pod's start until its Service exists"
+  answer: B
+  explanation: "Deleting a Pod starts two things in parallel: the kubelet stops the containers, and the endpoint change travels to every node's kube-proxy or CNI agent. Without a pause, the app may stop before every node has stopped sending it traffic. The preStop hook runs first; SIGTERM follows when it ends. The grace period (`terminationGracePeriodSeconds`) must cover the hook plus the app's own shutdown."
+
+- id: ch55-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A StatefulSet's Pods become ready only after they have found their peers through DNS, and they never become ready. Which change breaks this circle?"
+  choices:
+    - "Delete the readiness probe"
+    - "Set `publishNotReadyAddresses: true` on the headless Service, so its DNS records include Pods that are not ready yet"
+    - "Change the Service to type NodePort"
+    - "Set `podManagementPolicy: Parallel`"
+  answer: B
+  explanation: "A headless Service normally publishes only ready Pods. With `publishNotReadyAddresses: true`, the EndpointSlice controller marks every endpoint ready, and CoreDNS answers with all of them, including the per-Pod names like `db-0.db`. Deleting the probe would also send client traffic to Pods that cannot serve it yet."
+
+- id: ch55-q06
+  type: mcq
+  exams: [CKNE]
+  question: "A NodePort Service has `externalTrafficPolicy: Cluster`. The backend logs show every client as a node-side address instead of the real client. Which change keeps the client's address?"
+  choices:
+    - "`sessionAffinity: ClientIP`"
+    - "`externalTrafficPolicy: Local`: nodes forward only to Pods on themselves and do not masquerade, so the source address stays the client's"
+    - "`internalTrafficPolicy: Local`"
+    - "`trafficDistribution: PreferSameNode`"
+  answer: B
+  explanation: "With Cluster, a node may forward the connection to a Pod on another node, so it masquerades it to get the reply back. With Local there is no second hop, so no SNAT is needed. The price: nodes without a local Pod do not answer, and load spreads by node, not by Pod."
+
+- id: ch55-q07
+  type: mcq
+  exams: [CKNE]
+  question: "A LoadBalancer Service with `externalTrafficPolicy: Local` gets a `healthCheckNodePort`. What uses it?"
+  choices:
+    - "The kubelet, to restart unhealthy Pods"
+    - "The external load balancer, which asks each node on that port and sends traffic only to nodes that answer 200 (they have a local endpoint)"
+    - "CoreDNS, to decide which addresses to publish"
+    - "The readiness probes of the Service's Pods"
+  answer: B
+  explanation: "kube-proxy answers on the health check port with the number of local endpoints: HTTP 200 if there is at least one, 503 if there is none. The cloud load balancer marks nodes that answer 503 unhealthy, so it never sends traffic to a node that would drop it."
+
+- id: ch55-q08
+  type: mcq
+  exams: [CKNE]
+  question: "A Service has `internalTrafficPolicy: Local`. A Pod on a node with no endpoint of the Service connects to it. What happens?"
+  choices:
+    - "The connection goes to an endpoint on another node"
+    - "The connection fails: there is no local endpoint, and Local does not fall back"
+    - "The connection goes to the endpoint in the same zone"
+    - "The API server rejects the Service"
+  answer: B
+  explanation: "Local is a strict rule: in-cluster traffic goes only to endpoints on the client's node. It suits node agents that run as DaemonSets. If a fallback is wanted, use `trafficDistribution: PreferSameNode`, which prefers the local endpoint but uses others when there is none."
+
+- id: ch55-q09
+  type: mcq
+  exams: [CKNE]
+  question: "What does `trafficDistribution: PreferSameZone` change in the cluster?"
+  choices:
+    - "The scheduler places the Service's Pods in one zone"
+    - "The EndpointSlice controller writes zone hints on the endpoints, and proxies that support hints prefer endpoints in the client's zone, using others when the zone has none"
+    - "kube-proxy refuses connections from other zones"
+    - "CoreDNS answers with the closest Pod's address"
+  answer: B
+  explanation: "The field is a preference. The controller sets `hints.forZones` from the zones of the endpoints' nodes (`topology.kubernetes.io/zone`); kube-proxy then filters by them. `PreferSameNode` adds `hints.forNodes`. `PreferClose` is the older name of `PreferSameZone` and is deprecated."
+
+- id: ch55-q10
+  type: mcq
+  exams: [CKNE]
+  question: "On the lab cluster, a Service has `trafficDistribution: PreferSameNode`. Requests from a node's own network namespace always reach the Pod on that node, but requests from a Pod are spread over all endpoints. Why?"
+  choices:
+    - "Pods are never in the same zone as their node"
+    - "kube-proxy honors the hints for node traffic, but Pod traffic is load-balanced by Cilium, which ignores hints unless `loadBalancer.serviceTopology` is turned on"
+    - "The hints apply only to UDP"
+    - "The EndpointSlice has no hints"
+  answer: B
+  explanation: "Hints only express a wish; each Service implementation decides whether to honor it. In the lab cluster, Cilium translates Pod-to-ClusterIP connections itself (Chapter 54) with `enable-service-topology: false`. Always check what implements Services before relying on topology features."
+
+- id: ch55-q11
+  type: task
+  exams: [CKNE]
+  prompt: "The Pods of Deployment `api` in namespace `shop` are Running but `0/1` ready, and the Service `api` has no ready endpoints. The container listens on port 8080. Find the cause and fix it."
+  solution: |
+    ```bash
+    kubectl -n shop get events --field-selector reason=Unhealthy | tail -3
+    kubectl -n shop get deployment api -o jsonpath='{.spec.template.spec.containers[0].readinessProbe}'; echo
+    ```
+
+    The events say `Readiness probe failed: ... connect: connection refused` on another port. Point the probe at 8080 and wait for the rollout:
+
+    ```bash
+    kubectl -n shop patch deployment api --type=json \
+      -p '[{"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/port","value":8080}]'
+    kubectl -n shop rollout status deployment api
+    kubectl -n shop get endpointslices -l kubernetes.io/service-name=api
+    ```
+
+    Do not delete the probe: without it, a Pod receives traffic as soon as its container starts, ready or not.
+
+- id: ch55-q12
+  type: task
+  exams: [CKNE]
+  prompt: "Make the NodePort Service `ingress` in namespace `edge` keep the clients' source addresses, and show which nodes can now answer."
+  solution: |
+    ```bash
+    kubectl -n edge patch service ingress -p '{"spec":{"externalTrafficPolicy":"Local"}}'
+    kubectl -n edge get endpointslices -l kubernetes.io/service-name=ingress \
+      -o jsonpath='{range .items[*].endpoints[*]}{.nodeName}{"\n"}{end}'
+    ```
+
+    Only the nodes listed there answer on the node port; the others drop the traffic. For a LoadBalancer Service, the cloud's health checks on `spec.healthCheckNodePort` steer traffic to those nodes.
+
+- id: ch55-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Pods of Deployment `pay` (one container, also named `pay`) in namespace `shop` drop requests during rollouts. Give them 10 seconds of serving after deletion begins, and 40 seconds in total to shut down."
+  solution: |
+    ```bash
+    kubectl -n shop patch deployment pay --type=strategic -p '{"spec":{"template":{"spec":{
+      "terminationGracePeriodSeconds":40,
+      "containers":[{"name":"pay","lifecycle":{"preStop":{"sleep":{"seconds":10}}}}]}}}}'
+    kubectl -n shop rollout status deployment pay
+    ```
+
+    The `sleep` action needs no shell in the image. During those 10 seconds the endpoint is `terminating`, and every node's proxy stops sending it new connections; then the container gets SIGTERM and has the rest of the 40 seconds to finish.

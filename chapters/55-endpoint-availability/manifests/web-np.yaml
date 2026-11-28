@@ -1,0 +1,13 @@
+# Chapter 55 walkthrough: web on node port 30055 of every node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-np
+  namespace: demo
+spec:
+  type: NodePort
+  selector: {app: web}
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30055
