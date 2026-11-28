@@ -1,0 +1,16 @@
+# Chapter 57 walkthrough: gRPC calls to the standard health service, for the
+# host name grpc.example, go to the gRPC server in backend.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: health
+  namespace: demo
+spec:
+  parentRefs:
+    - name: web
+  hostnames: ["grpc.example"]
+  rules:
+    - matches:
+        - method: {service: grpc.health.v1.Health}
+      backendRefs:
+        - {name: grpc, namespace: backend, port: 5000}

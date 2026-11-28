@@ -1,0 +1,13 @@
+# Chapter 57 walkthrough: backend allows HTTPRoutes and GRPCRoutes in demo to
+# send traffic to its Services.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: routes-from-demo
+  namespace: backend
+spec:
+  from:
+    - {group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: demo}
+    - {group: gateway.networking.k8s.io, kind: GRPCRoute, namespace: demo}
+  to:
+    - {group: "", kind: Service}

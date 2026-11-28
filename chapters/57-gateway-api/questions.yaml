@@ -1,0 +1,205 @@
+- id: ch57-q01
+  type: mcq
+  exams: [CKNE]
+  question: "Which Gateway API resource does an application developer usually own?"
+  choices:
+    - "GatewayClass"
+    - "Gateway"
+    - "HTTPRoute"
+    - "The Service of type LoadBalancer the implementation creates"
+  answer: C
+  explanation: "The infrastructure provider defines GatewayClasses, the cluster operator creates Gateways with their listeners, and application developers write Routes that attach to a Gateway and name their own Services. Splitting the resources lets each role change its part without touching the others'."
+
+- id: ch57-q02
+  type: mcq
+  exams: [CKNE]
+  question: "`kubectl get gateway` shows the Gateway `web` with `PROGRAMMED False` and no address. What do you check first?"
+  choices:
+    - "The HTTPRoutes attached to it"
+    - "The Gateway's status conditions and its GatewayClass: whether the class exists and is accepted, and whether the implementation could get an address (for Cilium, an LB-IPAM pool)"
+    - "The kube-proxy logs"
+    - "The Pods behind the Services the Routes name"
+  answer: B
+  explanation: "`Programmed` is about the Gateway itself: a class nobody implements, a listener the implementation rejects, or no address available all show up in its conditions and messages. Routes and backends only matter once the Gateway is programmed."
+
+- id: ch57-q03
+  type: mcq
+  exams: [CKNE]
+  question: "An HTTPRoute in namespace `web` names the Service `api` in namespace `backend` as its backend. Its `ResolvedRefs` condition is `False` with reason `RefNotPermitted`. What fixes it?"
+  choices:
+    - "A ReferenceGrant in `web` that allows Services from `backend`"
+    - "A ReferenceGrant in `backend` that allows HTTPRoutes from `web` to refer to Services"
+    - "`allowedRoutes: {namespaces: {from: All}}` on the Gateway's listener"
+    - "A NetworkPolicy that allows traffic from `web` to `backend`"
+  answer: B
+  explanation: "The owner of the target namespace must agree to cross-namespace references, so the grant lives next to the Service: `from` the Route kind and namespace, `to` Services. `allowedRoutes` controls a different thing: which namespaces' Routes may attach to the Gateway."
+
+- id: ch57-q04
+  type: mcq
+  exams: [CKNE]
+  question: "An HTTPRoute in namespace `team-a` names the Gateway `edge` in namespace `infra` as its parent. Its `Accepted` condition is `False`, reason `NotAllowedByListeners`. What fixes it?"
+  choices:
+    - "A ReferenceGrant in `infra`"
+    - "The Gateway owner allows Routes from `team-a` in the listener's `allowedRoutes` (for example `from: Selector` with a namespace label, or `from: All`)"
+    - "Moving the Route's backends to `infra`"
+    - "Setting `hostnames` on the Route"
+  answer: B
+  explanation: "By default a listener accepts Routes only from the Gateway's own namespace (`from: Same`). Attaching is the Gateway owner's decision, made in `allowedRoutes`; ReferenceGrants are for references to objects such as Services and Secrets in other namespaces."
+
+- id: ch57-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A rule has `backendRefs` `web-v1` with weight 90 and `web-v2` with weight 10. What happens?"
+  choices:
+    - "web-v1 handles the first 90 requests, then web-v2 the next 10"
+    - "About nine in ten requests go to web-v1 and one in ten to web-v2, chosen per request"
+    - "web-v2 only gets traffic when web-v1 is down"
+    - "The weights apply per client IP address"
+  answer: B
+  explanation: "Weights are proportions: the gateway picks a backend for each request at random according to them. A small sample varies (18 to 2 out of 20 in the walkthrough). This is how a canary release starts with a small share of real traffic."
+
+- id: ch57-q06
+  type: mcq
+  exams: [CKNE]
+  question: "Requests to `shop.example/beta/cart` must reach `web-v2` as `/cart`. Which rule does that?"
+  choices:
+    - "A PathPrefix `/beta` match with a `RequestRedirect` filter to `/`"
+    - "A PathPrefix `/beta` match with a `URLRewrite` filter, `path: {type: ReplacePrefixMatch, replacePrefixMatch: /}`, and `backendRefs: web-v2`"
+    - "An Exact `/beta` match with `backendRefs: web-v2`"
+    - "A header match on `x-path: /beta`"
+  answer: B
+  explanation: "`URLRewrite` changes the request before the gateway forwards it, so the backend sees `/cart`. A `RequestRedirect` would instead answer the client with a 3xx and a new location. An Exact match on `/beta` would not match `/beta/cart`."
+
+- id: ch57-q07
+  type: mcq
+  exams: [CKNE]
+  question: "A gateway answers a request with HTTP 404 and `server: envoy`. Which cause is the most likely?"
+  choices:
+    - "The backend Pod returned 404"
+    - "No Route's host names or matches fit the request (for example a wrong Host header), so the gateway has nowhere to send it"
+    - "The ReferenceGrant is missing"
+    - "The Gateway has no address"
+  answer: B
+  explanation: "Envoy answers 404 itself when no route matches the request's host and path. A refused cross-namespace backend gives 500, a backend without endpoints gives 503, and a Gateway without an address cannot be reached at all. Check the Host header and the Routes' `hostnames` first."
+
+- id: ch57-q08
+  type: mcq
+  exams: [CKNE]
+  question: "Why use a GRPCRoute instead of an HTTPRoute for a gRPC service?"
+  choices:
+    - "HTTPRoutes cannot carry TCP"
+    - "A GRPCRoute matches on gRPC service and method names, and makes the gateway speak HTTP/2 to the backend, which gRPC requires"
+    - "GRPCRoutes do not need a Gateway"
+    - "Only GRPCRoutes can use weights"
+  answer: B
+  explanation: "gRPC runs on HTTP/2. A GRPCRoute expresses matches in gRPC terms and tells the implementation to use HTTP/2 (h2c without TLS) towards the backend. Through an HTTPRoute, the walkthrough's gRPC call failed with a protocol error."
+
+- id: ch57-q09
+  type: mcq
+  exams: [CKNE]
+  question: "Behind a Gateway, how can the application learn the client's IP address?"
+  choices:
+    - "From the TCP connection's source address"
+    - "From the `X-Forwarded-For` header the proxy adds"
+    - "From the Gateway's status"
+    - "It cannot"
+  answer: B
+  explanation: "The gateway is a reverse proxy: the backend's connection comes from the proxy, not the client. Envoy adds the client's address to `X-Forwarded-For`, which the application (or its logging) reads."
+
+- id: ch57-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Which statement about moving from Ingress to the Gateway API is correct?"
+  choices:
+    - "Ingress annotations are copied unchanged into HTTPRoutes"
+    - "IngressClass maps to GatewayClass, Ingress host and path rules map to HTTPRoute hostnames and matches, and annotation features become Route filters, matches, and weights; tools such as ingress2gateway print a first draft to review"
+    - "The Gateway API needs the old Ingress controller to keep running"
+    - "Ingress objects are converted automatically by the API server"
+  answer: B
+  explanation: "The Gateway API covers in its own fields what Ingress controllers did with annotations. ingress2gateway translates the common cases for several providers, but its output needs review. Run both side by side until the Gateway is tested and DNS has moved."
+
+- id: ch57-q11
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `shop`, create a Gateway `edge` (class `cilium`) with an HTTP listener on port 80 that accepts Routes from namespaces labelled `team=web`, and label the namespace `web` accordingly."
+  solution: |
+    ```yaml
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: edge
+      namespace: shop
+    spec:
+      gatewayClassName: cilium
+      listeners:
+        - name: http
+          protocol: HTTP
+          port: 80
+          allowedRoutes:
+            namespaces:
+              from: Selector
+              selector:
+                matchLabels:
+                  team: web
+    ```
+
+    ```bash
+    kubectl label namespace web team=web
+    kubectl -n shop get gateway edge
+    ```
+
+- id: ch57-q12
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `web`, route `www.example` to the Service `site` (port 80) through the Gateway `edge` in namespace `shop`, and redirect `example.com` to `www.example` with a 301."
+  solution: |
+    ```yaml
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: site
+      namespace: web
+    spec:
+      parentRefs:
+        - {name: edge, namespace: shop}
+      hostnames: ["www.example"]
+      rules:
+        - backendRefs:
+            - {name: site, port: 80}
+    ---
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: apex
+      namespace: web
+    spec:
+      parentRefs:
+        - {name: edge, namespace: shop}
+      hostnames: ["example.com"]
+      rules:
+        - filters:
+            - type: RequestRedirect
+              requestRedirect: {hostname: www.example, statusCode: 301}
+    ```
+
+    The Routes attach across namespaces because the listener allows `web` (Question 11); the backend is in the Route's own namespace, so no ReferenceGrant is needed. Check both with `kubectl -n web get httproute -o yaml` (the `status.parents` conditions).
+
+- id: ch57-q13
+  type: task
+  exams: [CKNE]
+  prompt: "An HTTPRoute in namespace `web` sends traffic to the Service `payments` in namespace `pay`, and its `ResolvedRefs` is `False`. Allow exactly that, and nothing more."
+  solution: |
+    ```yaml
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: ReferenceGrant
+    metadata:
+      name: web-routes-to-payments
+      namespace: pay
+    spec:
+      from:
+        - {group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: web}
+      to:
+        - {group: "", kind: Service, name: payments}
+    ```
+
+    `name` in `to` narrows the grant to that one Service. Then `kubectl -n web get httproute <name> -o jsonpath='{.status.parents[*].conditions}'` shows `ResolvedRefs=True`.

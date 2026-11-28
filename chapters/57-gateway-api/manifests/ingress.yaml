@@ -1,0 +1,21 @@
+# Chapter 57 walkthrough: the Ingress that the Route shop's last rule
+# replaces (validated with --dry-run=server; the lab cluster has no Ingress
+# controller).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  namespace: demo
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: shop.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-v1
+                port:
+                  number: 80

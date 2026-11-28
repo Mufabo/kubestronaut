@@ -1,0 +1,18 @@
+# Chapter 57 walkthrough: LoadBalancer addresses for Gateways, from a small
+# block of the kind network, announced with ARP (Chapter 53 LB-IPAM; Chapter
+# 59 covers L2 announcements).
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: ch57-demo
+spec:
+  blocks:
+    - cidr: 172.18.57.0/28
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: ch57-demo
+spec:
+  interfaces: ["^eth0$"]
+  loadBalancerIPs: true

@@ -294,7 +294,7 @@ tasks are written as `CH/Task N`.
 | Customizing coreDNS for Services | 56 | 56/Task 1–5; ch56-q01…q13 | 11, 21 (cluster DNS, the CoreDNS ConfigMap); 43/Task 2–3 (records, search domains) | drafted |
 | Troubleshooting Service Network Traffic | 58 | | 42/Task 3–4, 47/Task 4–5; ch42-q05…q07, ch47-q12 | foundation |
 | Configuring Pod Endpoint Availability | 55 | 55/Task 1–6; ch55-q01…q13 | 10 (probes), 11 (EndpointSlices), 53 (Services) | drafted |
-| Managing Traffic with the Gateway API (Gateway, HTTPRoutes) | 57 | | 12 (Gateway API for the CKA and CKAD); 44/Task 1 (virtual hosts by Host header); ch44-q02 | foundation |
+| Managing Traffic with the Gateway API (Gateway, HTTPRoutes) | 57 | 57/Task 1–6; ch57-q01…q13 | 12 (Gateway API for the CKA and CKAD); 44/Task 1 (virtual hosts by Host header); ch44-q02 | drafted |
 
 ### D3: Advanced Traffic Management (20%)
 

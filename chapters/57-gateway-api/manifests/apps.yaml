@@ -1,0 +1,129 @@
+# Chapter 57 walkthrough: two versions of a web app in demo, and an API and a
+# gRPC server in backend. All are agnhost test servers.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backend
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-v1
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web, version: v1}
+  template:
+    metadata:
+      labels: {app: web, version: v1}
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-v1
+  namespace: demo
+spec:
+  selector: {app: web, version: v1}
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-v2
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web, version: v2}
+  template:
+    metadata:
+      labels: {app: web, version: v2}
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-v2
+  namespace: demo
+spec:
+  selector: {app: web, version: v2}
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      containers:
+        - name: api
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: backend
+spec:
+  selector: {app: api}
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpc
+  namespace: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: grpc}
+  template:
+    metadata:
+      labels: {app: grpc}
+    spec:
+      containers:
+        - name: grpc
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["grpc-health-checking"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grpc
+  namespace: backend
+spec:
+  selector: {app: grpc}
+  ports:
+    - name: grpc
+      port: 5000
+      targetPort: 5000
+      appProtocol: kubernetes.io/h2c

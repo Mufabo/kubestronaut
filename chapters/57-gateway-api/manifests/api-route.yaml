@@ -1,0 +1,13 @@
+# Chapter 57 walkthrough: a Route in demo whose backend is in backend.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api
+  namespace: demo
+spec:
+  parentRefs:
+    - name: web
+  hostnames: ["api.example"]
+  rules:
+    - backendRefs:
+        - {name: api, namespace: backend, port: 80}
