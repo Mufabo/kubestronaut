@@ -1,0 +1,51 @@
+# Chapter 60 walkthrough: two billing Pods (kept off the gateway node, one on
+# each of the other nodes) and one web Pod, all netshoot clients.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing
+  namespace: demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: billing}
+  template:
+    metadata:
+      labels: {app: billing}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: NotIn, values: [kbook-worker2]}
+      tolerations:
+        - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels: {app: billing}
+      containers:
+        - name: billing
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  namespace: demo
+  labels: {app: web}
+spec:
+  nodeName: kbook-worker
+  containers:
+    - name: web
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]

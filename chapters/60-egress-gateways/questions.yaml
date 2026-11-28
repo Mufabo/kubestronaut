@@ -1,0 +1,151 @@
+- id: ch60-q01
+  type: mcq
+  exams: [CKNE]
+  question: "Without an egress policy, which source address does a server outside the cluster see for a connection from a Pod?"
+  choices:
+    - "The Pod's own address"
+    - "The address of the node the Pod runs on, because the node masquerades traffic leaving the Pod network"
+    - "The ClusterIP of the Pod's Service"
+    - "The address of the control plane node"
+  answer: B
+  explanation: "Pod addresses are unknown outside the cluster, so the node masquerades (SNATs) outbound connections to its own address. Pods on different nodes therefore appear as different addresses, and Pods on the same node look alike."
+
+- id: ch60-q02
+  type: mcq
+  exams: [CKNE]
+  question: "A payment provider accepts connections only from two fixed addresses. Your Pods run on twenty nodes that come and go. What solves this?"
+  choices:
+    - "A LoadBalancer Service for the Pods"
+    - "An egress gateway policy that sends the Pods' traffic to the provider through a gateway node with a fixed egress IP"
+    - "A NetworkPolicy that allows the provider"
+    - "`externalTrafficPolicy: Local`"
+  answer: B
+  explanation: "An egress gateway gives selected outbound traffic one stable source address, whatever node the Pod runs on. LoadBalancer Services and traffic policies are about inbound traffic; network policies allow or deny, they do not change addresses."
+
+- id: ch60-q03
+  type: mcq
+  exams: [CKNE]
+  question: "A CiliumEgressGatewayPolicy sets `egressIP: 192.0.2.10`. What must be true for it to work?"
+  choices:
+    - "Cilium creates the address on the gateway node"
+    - "The address is already configured on an interface of the gateway node"
+    - "The address is in the cluster's Pod CIDR"
+    - "A LoadBalancer Service uses the same address"
+  answer: B
+  explanation: "Cilium translates to the egress IP, but replies must come back to the gateway node, which needs the address on its interface (assigned by the network team, the cloud, or by hand). With `interface` instead, Cilium uses the first IPv4 address of that interface."
+
+- id: ch60-q04
+  type: mcq
+  exams: [CKNE]
+  question: "An egress policy's `nodeSelector` matches no node. What happens to the traffic it selects?"
+  choices:
+    - "It leaves through the Pod's own node, as without the policy"
+    - "It is dropped: the policy fails closed, and the egress map shows the gateway as Not Found"
+    - "It goes through the control plane node"
+    - "The policy is rejected by the API server"
+  answer: B
+  explanation: "Sending the traffic out with the wrong source address would defeat the purpose, so Cilium drops it. `cilium-dbg bpf egress list` shows `Not Found` as the gateway. Label a node, or fix the selector, and traffic flows again."
+
+- id: ch60-q05
+  type: mcq
+  exams: [CKNE]
+  question: "What does `excludedCIDRs` do in a CiliumEgressGatewayPolicy?"
+  choices:
+    - "It blocks traffic to those destinations"
+    - "It keeps traffic to those destinations (inside `destinationCIDRs`) on the normal path, masqueraded by the Pod's own node"
+    - "It lists the nodes that must not be gateways"
+    - "It lists Pods the policy ignores"
+  answer: B
+  explanation: "Exclusions carve holes into the destinations; outside `destinationCIDRs` they have no effect. Nothing is blocked: the excluded traffic simply leaves the way it would without the policy."
+
+- id: ch60-q06
+  type: mcq
+  exams: [CKNE]
+  question: "A billing Pod runs on node A, and the egress gateway is node B. How does its traffic to the selected destination travel?"
+  choices:
+    - "Node A translates it to the egress IP and sends it out"
+    - "Node A sends it unchanged through the tunnel to node B, which translates it to the egress IP and sends it out; replies come back to B, which tunnels them to A"
+    - "The Pod is moved to node B"
+    - "The traffic goes through the API server"
+  answer: B
+  explanation: "Only the gateway owns the egress IP, so only it can translate and receive replies. The Pod's node uses its egress map to forward the packets to the gateway, as the walkthrough's maps show."
+
+- id: ch60-q07
+  type: mcq
+  exams: [CKNE]
+  question: "Where do you see what an egress gateway policy is doing on a node?"
+  choices:
+    - "In the policy's `status`"
+    - "In `cilium-dbg bpf egress list` in that node's Cilium agent: source, destination, egress IP, and gateway"
+    - "In the node's iptables rules"
+    - "In the kube-proxy logs"
+  answer: B
+  explanation: "The policy carries no status. Every agent programs an eBPF egress map with one entry per selected Pod and destination; the gateway node's entries also hold the egress IP."
+
+- id: ch60-q08
+  type: mcq
+  exams: [CKNE]
+  question: "How does an Istio egress gateway differ from a Cilium egress gateway?"
+  choices:
+    - "They are the same thing with different names"
+    - "Istio's is an Envoy proxy that mesh traffic is routed through, working with HTTP host names and able to apply layer 7 policy and originate TLS; Cilium's works at layer 3 for any protocol and only changes the exit and the source address"
+    - "Istio's only works for UDP"
+    - "Cilium's needs a service mesh"
+  answer: B
+  explanation: "A mesh egress gateway terminates connections and opens new ones, so it can decide per HTTP host or path. Cilium's egress gateway forwards and translates packets without looking at the application protocol."
+
+- id: ch60-q09
+  type: task
+  exams: [CKNE]
+  prompt: "Send the traffic of the Pods labelled `app=sync` in namespace `etl` to `203.0.113.0/24` through the node labelled `role=egress`, with the source address `198.51.100.7` (already configured on that node)."
+  solution: |
+    ```yaml
+    apiVersion: cilium.io/v2
+    kind: CiliumEgressGatewayPolicy
+    metadata:
+      name: etl-sync
+    spec:
+      selectors:
+        - podSelector:
+            matchLabels:
+              app: sync
+              io.kubernetes.pod.namespace: etl
+      destinationCIDRs: ["203.0.113.0/24"]
+      egressGateway:
+        nodeSelector:
+          matchLabels:
+            role: egress
+        egressIP: 198.51.100.7
+    ```
+
+    Check from the outside (a server's view of the source address) and with `cilium-dbg bpf egress list` on the gateway node.
+
+- id: ch60-q10
+  type: task
+  exams: [CKNE]
+  prompt: "Pods labelled `app=sync` lose all access to `203.0.113.0/24` after the gateway node was replaced. Find the cause and fix it."
+  solution: |
+    ```bash
+    kubectl get ciliumegressgatewaypolicy etl-sync -o jsonpath='{.spec.egressGateway}'; echo
+    kubectl get nodes -l role=egress
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf egress list
+    ```
+
+    No node carries the gateway label any more, so the map shows `Not Found` and the traffic is dropped. Label the new node, and make sure it has the egress IP:
+
+    ```bash
+    kubectl label node <new node> role=egress
+    ip -br address show <interface>     # on the new node: the egress IP must be there
+    ```
+
+- id: ch60-q11
+  type: task
+  exams: [CKNE]
+  prompt: "Exclude the internal monitoring server `203.0.113.250` from the policy `etl-sync`, so it sees each Pod's own node address."
+  solution: |
+    ```bash
+    kubectl patch ciliumegressgatewaypolicy etl-sync --type=merge -p '{"spec":{"excludedCIDRs":["203.0.113.250/32"]}}'
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf egress list
+    ```
+
+    The map gets an `Excluded CIDR` entry for each selected Pod.

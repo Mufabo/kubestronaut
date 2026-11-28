@@ -302,7 +302,7 @@ tasks are written as `CH/Task N`.
 | --- | --- | --- | --- | --- |
 | Optimizing LLM Traffic | 63 | | none | planned |
 | Implementing Routing to Expose Networks | 59 | 59/Task 1–5; ch59-q01…q13 | 41/Task 1–2, 41/Task 4 (routes, DNAT); 53/Task 6 (LB-IPAM addresses), ch53-q07 | drafted |
-| Configuring Egress Gateways for Cluster Exit Traffic | 60 | | 41/Task 3 (masquerade); ch41-q10 | foundation |
+| Configuring Egress Gateways for Cluster Exit Traffic | 60 | 60/Task 1–4; ch60-q01…q11 | 41/Task 3 (masquerade); ch41-q10 | drafted |
 | Implementing Cross Cluster Service Discovery and Load Balancing | 62 | | none | planned |
 
 ### D4: Network Security and Policy (25%)

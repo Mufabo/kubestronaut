@@ -1,0 +1,21 @@
+# Chapter 60 walkthrough: traffic from the billing Pods to the partner network
+# 172.18.60.0/24 leaves the cluster through the node labelled
+# egress-gateway=true, as 172.18.60.60; the metrics server (172.18.60.111)
+# is excluded and keeps the normal path.
+apiVersion: cilium.io/v2
+kind: CiliumEgressGatewayPolicy
+metadata:
+  name: demo-billing
+spec:
+  selectors:
+    - podSelector:
+        matchLabels:
+          app: billing
+          io.kubernetes.pod.namespace: demo
+  destinationCIDRs: ["172.18.60.0/24"]
+  excludedCIDRs: ["172.18.60.111/32"]
+  egressGateway:
+    nodeSelector:
+      matchLabels:
+        egress-gateway: "true"
+    egressIP: 172.18.60.60
