@@ -1,0 +1,121 @@
+# Chapter 56 walkthrough: a netshoot Pod, two Pods with their own DNS settings,
+# two Services without Pods (cart, pay), and corp-dns, a second CoreDNS that
+# plays a company DNS server for the zone corp.example, on a fixed ClusterIP.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: demo
+spec:
+  containers:
+    - name: client
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: custom
+  namespace: demo
+spec:
+  dnsPolicy: None
+  dnsConfig:
+    nameservers: ["10.96.0.10"]
+    searches: ["demo.svc.cluster.local", "svc.cluster.local", "corp.example"]
+    options:
+      - name: ndots
+        value: "2"
+  containers:
+    - name: custom
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: merged
+  namespace: demo
+spec:
+  dnsConfig:
+    searches: ["corp.example"]
+    options:
+      - name: ndots
+        value: "2"
+  containers:
+    - name: merged
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cart
+  namespace: demo
+spec:
+  ports:
+    - port: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pay
+  namespace: demo
+spec:
+  ports:
+    - port: 80
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: corp-dns
+  namespace: demo
+data:
+  Corefile: |
+    corp.example:53 {
+        hosts {
+            192.0.2.10 api.corp.example
+            192.0.2.11 www.corp.example
+        }
+        log
+        errors
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: corp-dns
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: corp-dns}
+  template:
+    metadata:
+      labels: {app: corp-dns}
+    spec:
+      containers:
+        - name: coredns
+          image: registry.k8s.io/coredns/coredns:v1.14.6
+          args: ["-conf", "/etc/coredns/Corefile"]
+          volumeMounts:
+            - {name: conf, mountPath: /etc/coredns}
+      volumes:
+        - name: conf
+          configMap: {name: corp-dns}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: corp-dns
+  namespace: demo
+spec:
+  clusterIP: 10.96.56.54
+  selector: {app: corp-dns}
+  ports:
+    - {name: dns, port: 53, protocol: UDP}
+    - {name: dns-tcp, port: 53, protocol: TCP}

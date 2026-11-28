@@ -1,0 +1,34 @@
+.:53 {
+    errors
+    log
+    health {
+       lameduck 5s
+    }
+    ready
+    hosts {
+       10.10.10.10 legacy-db.corp.internal
+       fallthrough
+    }
+    rewrite name regex (.+)\.shop\.internal\.$ {1}.demo.svc.cluster.local. answer auto
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+       pods insecure
+       fallthrough in-addr.arpa ip6.arpa
+       ttl 30
+    }
+    prometheus :9153
+    forward . /etc/resolv.conf {
+       max_concurrent 1000
+    }
+    cache 30 {
+       disable success cluster.local
+       disable denial cluster.local
+    }
+    loop
+    reload
+    loadbalance
+}
+corp.example:53 {
+    errors
+    cache 30
+    forward . 10.96.56.54
+}

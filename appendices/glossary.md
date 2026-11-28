@@ -53,6 +53,8 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Connection timed out**: no answer came back: packets lost or dropped on the way. (42)
 - **conntrack** (connection tracking): netfilter's table of connections; remembers NAT translations and gives packets a state. (41, 46)
 - **Container**: a process running in its own set of namespaces, with resource limits; shares the host's kernel. (45)
+- **CoreDNS**: the DNS server of a Kubernetes cluster: the Deployment `coredns` behind the Service `kube-dns` (`10.96.0.10` in the lab cluster). (56)
+- **Corefile**: CoreDNS's configuration, a list of server blocks; kept in the ConfigMap `kube-system/coredns`. (56)
 - **crictl**: the container runtime's command-line client on a node: lists containers and shows their details, such as their PID. (52)
 - **CSR** (certificate signing request): a public key plus requested names, sent to a CA to be signed. (44)
 
@@ -175,6 +177,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Namespace** (Linux): a kernel feature that gives processes a private view of one resource; the network namespace isolates interfaces, addresses, routes, and rules. (37, 45)
 - **NAT** (network address translation): rewriting addresses in packets as they pass a router. (41)
 - **Native routing**: Pod packets travel between nodes unchanged, using routes to each node's Pod subnet. (45)
+- **`ndots`**: the resolver option that sets how many dots a name needs before it is tried as-is first; `ndots:5` in Pods. (43)
 - **Neighbor Discovery**: IPv6's replacement for ARP. (40)
 - **Netfilter**: the packet-filtering framework in the Linux kernel. (41, 46)
 - **Network**: devices that can send data to each other. (38)
@@ -186,6 +189,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **`NetworkReady=false`**: the node condition message the runtime reports while it has no working CNI configuration; the node stays `NotReady`. (48)
 - **nftables**: the successor of iptables, with the `nft` command. (46)
 - **Node CIDR mask size**: the prefix length of the range the controller manager gives each node from the cluster CIDR (`--node-cidr-mask-size`, `/24` by default for IPv4). (50)
+- **NodeLocal DNSCache**: a caching DNS server on every node (a DaemonSet on a link-local address), so Pods' queries skip the DNAT and conntrack of the `kube-dns` Service. (56)
 - **NodePort Service**: a Service that also opens the same port (30000 to 32767) on every node's address. (53)
 - **nsenter**: runs a command inside the namespaces of another process, for example a container's network namespace (`-n`). (52)
 - **NXDOMAIN**: DNS status meaning the name does not exist. (43)
@@ -203,6 +207,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Packet**: a unit of data with a header; strictly, the internet-layer unit (IP). (38, 39)
 - **Path MTU discovery**: senders learning the smallest MTU on a path from ICMP "fragmentation needed" messages. (45)
 - **Payload**: the data a packet carries, after its header. (38)
+- **Plugin** (CoreDNS): one job in answering a query (`kubernetes`, `forward`, `cache`, `hosts`, `rewrite`, `log`, ...); a server block chains them. (56)
 - **Pod**: Kubernetes' unit of scheduling; one network namespace shared by its containers. (45)
 - **Pod CIDR**: the address range a cluster's Pods are given, split into one subnet per node. (40)
 - **`podCIDR`** (node `spec.podCIDR`): the block of Pod addresses (a /24 by default) the controller manager assigns to one node. (48)
@@ -240,6 +245,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Secondary interface / secondary network**: a Pod interface besides `eth0`, on a network outside the cluster network; Kubernetes features do not apply to it. (51)
 - **Segment**: the unit of data at the TCP layer. (38)
 - **Sequence numbers**: TCP's numbering of every byte, used for ordering and retransmission. (42)
+- **Server block** (CoreDNS): one part of a Corefile: the zones it serves and a port (`.:53`), and the plugins that answer them. (56)
 - **SERVFAIL**: DNS status meaning the server could not get an answer. (43)
 - **Service**: a Kubernetes object that gives a set of Pods, chosen by label selector, one stable virtual address and DNS name, and spreads connections across them. (53)
 - **Service CIDR**: the address range ClusterIPs come from (`10.96.0.0/16` in the lab cluster). (53)
@@ -252,6 +258,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **SRV**: DNS record that names the host and port of a service. (43)
 - **Static IPAM**: the `static` IPAM plugin; with the `ips` capability, each Pod names its own address. (51)
 - **Status code** (HTTP): the three-digit result of a request: 2xx success, 3xx redirect, 4xx client error, 5xx server error. (44)
+- **Stub domain**: a zone whose queries a DNS server forwards to a server of your choice; in CoreDNS, a server block with `forward`. (56)
 - **Stub resolver**: the resolver library inside programs; sends questions to a recursive resolver. (43)
 - **Subnet**: a range of addresses that share a network part, written as `10.0.4.0/24`. (40)
 - **Subnet mask**: the prefix length written as a dotted-decimal mask (`255.255.255.0` = /24). (40)
@@ -282,6 +289,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Underlay**: the real network that carries an overlay. (45)
 - **Unicast**: addressed to one specific host. (39)
 - **Unique local address**: IPv6's private range, `fd00::/8`. (40)
+- **Upstream server**: the DNS server a resolver forwards the names it does not know to; CoreDNS's `forward` target. (56)
 
 ## V
 
