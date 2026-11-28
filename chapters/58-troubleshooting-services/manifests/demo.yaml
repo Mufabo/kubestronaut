@@ -1,0 +1,115 @@
+# Chapter 58 walkthrough: one app (catalog, two Pods on port 8080) behind five
+# Services, four of them broken in a different way, plus a client.
+#   good     works
+#   nosel    selector typo (app: catalogue)
+#   badport  targetPort 9090, where nothing listens
+#   udp      protocol UDP for an HTTP (TCP) server
+#   blocked  a second app whose Pods a NetworkPolicy isolates
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: catalog}
+  template:
+    metadata:
+      labels: {app: catalog}
+    spec:
+      containers:
+        - name: catalog
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+          ports: [{name: http, containerPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blocked
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: blocked}
+  template:
+    metadata:
+      labels: {app: blocked}
+    spec:
+      containers:
+        - name: blocked
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: good
+  namespace: demo
+spec:
+  selector: {app: catalog}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nosel
+  namespace: demo
+spec:
+  selector: {app: catalogue}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: badport
+  namespace: demo
+spec:
+  selector: {app: catalog}
+  ports: [{port: 80, targetPort: 9090}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: udp
+  namespace: demo
+spec:
+  selector: {app: catalog}
+  ports: [{port: 80, targetPort: 8080, protocol: UDP}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blocked
+  namespace: demo
+spec:
+  selector: {app: blocked}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-blocked
+  namespace: demo
+spec:
+  podSelector:
+    matchLabels: {app: blocked}
+  policyTypes: [Ingress]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: demo
+  labels: {app: client}
+spec:
+  containers:
+    - name: client
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]

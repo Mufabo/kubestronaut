@@ -1,0 +1,150 @@
+- id: ch58-q01
+  type: mcq
+  exams: [CKNE]
+  question: "From a Pod, `curl -m 3 http://cart/` fails at once with exit code 7. Which causes fit?"
+  choices:
+    - "A NetworkPolicy drops the packets"
+    - "The Service has no endpoints, or nothing listens on its `targetPort` in the Pods"
+    - "The name `cart` does not resolve"
+    - "The Service's protocol is UDP"
+  answer: B
+  explanation: "Exit code 7 is an active refusal: the Service implementation refuses a Service without endpoints, and a Pod port without a listener answers with RST. A policy drop or a protocol mismatch gives no answer at all (exit code 28), and a name that does not resolve gives exit code 6."
+
+- id: ch58-q02
+  type: mcq
+  exams: [CKNE]
+  question: "`kubectl get endpointslices -l kubernetes.io/service-name=catalog` shows `<unset>` under ENDPOINTS. What do you compare next?"
+  choices:
+    - "The Service's port with the client's URL"
+    - "The Service's selector with the Pods' labels (`kubectl get pods --show-labels`), and whether the matching Pods are ready"
+    - "The CoreDNS logs"
+    - "The kube-proxy mode"
+  answer: B
+  explanation: "No endpoints means no ready Pod matches the selector: a typo in a label, a selector on a label only the Deployment has, or Pods that fail their readiness probe (Chapter 55). DNS and the Service implementation are fine in that case."
+
+- id: ch58-q03
+  type: mcq
+  exams: [CKNE]
+  question: "A Service's EndpointSlice lists the right Pods, with port `9090` under PORTS. The containers listen on 8080. What is the fix?"
+  choices:
+    - "Change the Service's `port` to 8080"
+    - "Change the Service's `targetPort` to 8080, or to the container port's name"
+    - "Restart the Pods"
+    - "Add `containerPort: 9090` to the Deployment"
+  answer: B
+  explanation: "The EndpointSlice shows the port the Service really sends to, which is the `targetPort`. `port` is what clients use and can stay as it is. Naming the container port (`http`) and using the name as `targetPort` keeps the two in step if the port ever changes."
+
+- id: ch58-q04
+  type: mcq
+  exams: [CKNE]
+  question: "`curl http://orders/` times out (exit code 28). `kubectl get service orders` shows `80/UDP`. What happened to the connection?"
+  choices:
+    - "The Service translated it to a Pod, which ignored it"
+    - "The Service has no TCP port, so nothing translated the TCP SYN; it went towards the ClusterIP itself and never got an answer"
+    - "CoreDNS refused the name"
+    - "The client used UDP"
+  answer: B
+  explanation: "Service ports are per protocol. A UDP-only Service creates no TCP frontend, so the SYN to the ClusterIP is not translated; Hubble showed it leaving to `world`. Set the port's `protocol` to TCP (or add a second port for TCP)."
+
+- id: ch58-q05
+  type: mcq
+  exams: [CKNE]
+  question: "What does `hubble observe --verdict DROPPED --namespace shop` show?"
+  choices:
+    - "Every Pod that crashed in `shop`"
+    - "Recent flows from or to Pods in `shop` that Cilium dropped, with the reason (such as `Policy denied`)"
+    - "Every NetworkPolicy in `shop`"
+    - "Packets dropped by the network outside the cluster"
+  answer: B
+  explanation: "Hubble records a flow for each packet event Cilium's eBPF programs see; `--verdict DROPPED` keeps only drops, and the line names both Pods, the port, and the reason. Drops outside the cluster's nodes are invisible to it."
+
+- id: ch58-q06
+  type: mcq
+  exams: [CKNE]
+  question: "You run `kubectl -n kube-system exec ds/cilium -c cilium-agent -- hubble observe --to-pod shop/api`, and see nothing, although requests to `api` fail. Why might that be?"
+  choices:
+    - "Hubble only records successful flows"
+    - "Without `--server`, the command asks only that agent, which sees only its own node's flows; `api` may run elsewhere. Ask the Hubble Relay to see every node."
+    - "The `--to-pod` filter needs the Pod's IP"
+    - "Hubble needs kube-proxy"
+  answer: B
+  explanation: "`kubectl exec ds/cilium` picks one agent. Each agent keeps a ring buffer of its own node's flows; the Relay collects them from every node (`--server <relay address>:80`, or a port-forward to `hubble-relay`)."
+
+- id: ch58-q07
+  type: mcq
+  exams: [CKNE]
+  question: "Hubble shows `policy-verdict:none INGRESS DENIED` and `Policy denied DROPPED` for SYNs from `client` to a Pod, three times one second apart. What does that tell you?"
+  choices:
+    - "The client sent three different requests"
+    - "An ingress NetworkPolicy selects the destination Pod and no rule allows the client; the repeats are TCP retransmitting the same SYN"
+    - "The destination Pod is not ready"
+    - "The client's egress is blocked"
+  answer: B
+  explanation: "`INGRESS` names the direction checked (the destination's ingress), and `none` means no rule matched. The same source port in all three lines shows TCP's retransmits of one connection attempt, roughly one second apart, until the client gives up."
+
+- id: ch58-q08
+  type: mcq
+  exams: [CKNE]
+  question: "A Pod in namespace `shop` calls `http://reviews/`, but the Service `reviews` is in namespace `catalog`. Which change makes the short name work in `shop` without moving anything?"
+  choices:
+    - "Add `catalog` to the Service's selector"
+    - "Create a Service `reviews` of type ExternalName in `shop`, pointing at `reviews.catalog.svc.cluster.local`"
+    - "Add a NetworkPolicy"
+    - "Change the Pod's `dnsPolicy` to `Default`"
+  answer: B
+  explanation: "An ExternalName Service makes CoreDNS answer `reviews.shop...` with a CNAME to the other namespace's Service name (Chapter 53), which then resolves to its ClusterIP. Alternatively, the client could use `reviews.catalog`, or a search domain for `catalog.svc.cluster.local` in its `dnsConfig`."
+
+- id: ch58-q09
+  type: mcq
+  exams: [CKNE]
+  question: "`kubectl get endpointslices` shows two ready endpoints for `cart`, but Cilium's `cilium-dbg service list` on the client's node shows the frontend with no backends. What does that point to?"
+  choices:
+    - "A selector typo"
+    - "The Service implementation on that node has not caught up with the API (an agent problem), so check the Cilium agent's health and logs on that node"
+    - "A wrong `targetPort`"
+    - "A missing ReferenceGrant"
+  answer: B
+  explanation: "The API and the data plane disagree, which no Service field can cause. `cilium-dbg status` and the agent's logs on that node are the next step; restarting the agent Pod resynchronizes it."
+
+- id: ch58-q10
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `shop`, the Service `api` does not answer. Diagnose it with three commands, and fix a `targetPort` of 9000 for Pods that listen on port 8080 (named `http`)."
+  solution: |
+    ```bash
+    kubectl -n shop run t --rm -it --image=nicolaka/netshoot:v0.14 --restart=Never -- curl -s -m 3 -o /dev/null http://api/; echo $?
+    kubectl -n shop get service api -o wide
+    kubectl -n shop get endpointslices -l kubernetes.io/service-name=api
+    ```
+
+    Exit code 7 and endpoints on port 9000 point at the `targetPort`:
+
+    ```bash
+    kubectl -n shop patch service api --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":"http"}]'
+    ```
+
+- id: ch58-q11
+  type: task
+  exams: [CKNE]
+  prompt: "Find every connection that Cilium dropped in namespace `shop` in the last five minutes, across all nodes, and show which Pods were involved."
+  solution: |
+    ```bash
+    relay=$(kubectl -n kube-system get service hubble-relay -o jsonpath='{.spec.clusterIP}')
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
+      hubble observe --server $relay:80 --namespace shop --verdict DROPPED --since 5m -o compact
+    ```
+
+    Each line names the source and destination Pods, the port, the direction, and the reason. On a machine with the `hubble` CLI: `kubectl -n kube-system port-forward service/hubble-relay 4245:80` and `hubble observe --server localhost:4245 ...`.
+
+- id: ch58-q12
+  type: task
+  exams: [CKNE]
+  prompt: "The NetworkPolicy `db-ingress` in namespace `shop` selects the Pods `app=db` and allows ingress only from `app=api` on TCP 5432. Allow the Pods `app=migrate` too, on the same port, without removing anything."
+  solution: |
+    ```bash
+    kubectl -n shop patch networkpolicy db-ingress --type=json -p '[{"op":"add","path":"/spec/ingress/-","value":
+      {"from":[{"podSelector":{"matchLabels":{"app":"migrate"}}}],"ports":[{"protocol":"TCP","port":5432}]}}]'
+    kubectl -n shop describe networkpolicy db-ingress
+    ```
+
+    A second ingress rule is added to the list; rules are combined with OR, so `api` keeps its access. Chapter 64 covers NetworkPolicies in depth.

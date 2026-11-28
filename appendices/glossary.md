@@ -93,6 +93,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **FDB** (forwarding database): a switch's or bridge's MAC address table, shown by `bridge fdb show`. (39)
 - **FIN**: TCP flag that says "I am done sending". (42)
 - **Flood**: a switch sending a frame out of every port, for broadcasts and unknown destinations. (39)
+- **Flow** (Hubble): Hubble's record of one packet event: source and destination (with Pod names and labels), ports, TCP flags, and a verdict. (58)
 - **Forwarding**: a host passing on packets not addressed to itself; on Linux, `net.ipv4.ip_forward=1`. (41)
 - **Frame**: the unit of data at the link layer; carries a packet. (38, 39)
 
@@ -117,6 +118,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **`hostNetwork`**: a Pod setting that skips the Pod's own network namespace; the Pod uses the node's interfaces and address and needs no CNI plugin. (48)
 - **HTTP**: the request-response protocol of the web and of most APIs. (44)
 - **HTTPS**: HTTP inside TLS, port 443 by default. (44)
+- **Hubble**: Cilium's observability layer: every agent records flows, and the Hubble Relay collects them from all nodes; queried with `hubble observe`. (58)
 
 ## I
 
@@ -243,6 +245,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Sandbox** (Pod sandbox): the environment, including the network namespace, that the runtime creates for a Pod before starting its containers. (48)
 - **Search list**: domains the resolver appends to names that are not fully qualified (`search` in `resolv.conf`). (43)
 - **Secondary interface / secondary network**: a Pod interface besides `eth0`, on a network outside the cluster network; Kubernetes features do not apply to it. (51)
+- **Security identity**: the number Cilium gives each distinct set of Pod labels; its policies are enforced on identities, not addresses. (58)
 - **Segment**: the unit of data at the TCP layer. (38)
 - **Sequence numbers**: TCP's numbering of every byte, used for ordering and retransmission. (42)
 - **Server block** (CoreDNS): one part of a Corefile: the zones it serves and a port (`.:53`), and the plugins that answer them. (56)
@@ -293,6 +296,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## V
 
+- **Verdict** (Hubble): what happened to a packet: `FORWARDED`, `DROPPED` (with a reason), and others. (58)
 - **veth pair**: two virtual interfaces joined back to back; a virtual cable, often between namespaces. (45)
 - **Verdict map** (nftables): a map whose values are verdicts such as `goto <chain>`; one lookup sends a packet to the right chain. (54)
 - **Virtual host**: one of several sites served at one address, selected by the Host header or SNI. (44)
