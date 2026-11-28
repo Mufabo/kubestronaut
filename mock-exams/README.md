@@ -40,6 +40,7 @@ it asks for is right.
 | [`cka2`](cka2/cka2.md) | CKA set 2: 18 more questions, none repeated from `cka`, on the Tier 2 VMs | 18 | 120 min | 66% |
 | [`cks`](cks/cks.md) | The full CKS: every domain, weighted as in the curriculum, on the Tier 2 VMs | 15 | 120 min | 67% |
 | [`part6`](part6/part6.md) | Part VI (Chapters 48 to 52), CKNE Core Infrastructure and CNI; builds its own cluster | 8 | 60 min | 67% |
+| [`part7`](part7/part7.md) | Part VII (Chapters 53 to 58), CKNE Service Networking and DNS, on the `cilium-kpr` profile | 8 | 60 min | 67% |
 
 ```bash
 make cluster                       # once

@@ -232,7 +232,7 @@ The CKNE assumes networking knowledge that the rest of the book does not teach. 
 | 56 | CoreDNS: architecture, the Corefile, plugins (`forward`, `rewrite`, `hosts`, `stub domains`, `cache`), custom domains, pod `dnsConfig`/`dnsPolicy`, NodeLocal DNSCache (drafted) | N | 1 `cilium` |
 | 57 | Gateway API: GatewayClass, Gateway, HTTPRoute, GRPCRoute, header/path matching, traffic splitting, redirects, ReferenceGrant; Cilium and Istio implementations; migrating from Ingress (drafted) | N | 1 `cilium-kpr` |
 | 58 | Troubleshooting service traffic: empty endpoints, selector mismatches, port vs targetPort, DNS failures, kube-proxy rules, `hubble observe` (drafted) | N | 1 `cilium-kpr` |
-| P7 | Part VII simulator (`mock-exams/part7`) | N | 1 |
+| P7 | Part VII simulator (`mock-exams/part7`, 8 questions, 60 min) (drafted) | N | 1 `cilium-kpr` |
 
 ### Part VIII: Advanced Traffic Management (20%)
 
@@ -351,7 +351,7 @@ Estimates assume one author working part-time; adjust for your pace and any co-a
 - [x] Part V and its quiz; the glossary for every Part V term
 - [x] Chapter 49 (2026-11-20), Chapters 50 to 52 (2026-11-21)
 - [x] The Part VI simulator (`part6`, 2026-11-21)
-- [ ] Chapters 54 to 58 and the Part VII simulator (`part7`)
+- [x] Chapters 54 to 58 and the Part VII simulator (`part7`, 2026-11-28)
 - [x] The `cilium-kpr` profile (2026-11-21; in CI's network job, which builds it once a chapter uses it)
 - [ ] `bgp`, `istio`, and `multi` profiles stable in CI; Chapters 59 to 68; `part8`, `part9`
 - [ ] Chapters 69 to 71; `part10`; full simulators `ckne` and `ckne2`
@@ -397,4 +397,4 @@ Estimates assume one author working part-time; adjust for your pace and any co-a
 4. ~~Finish Part IV~~ Done 2026-11-13 (29, 30, and 33 drafted 2026-10-24; 32 on 2026-11-09; 35 on 2026-11-13). The "Minimize base image footprint" gap was closed in 34 on 2026-11-14.
 5. Backlog (2026-11-14): build the Tier 3 devcontainer, so readers without the hardware for Tier 2 have a path. Deferred until outside readers ask for it.
 6. Find the first outside reader, starting with the pilot chapter (04).
-7. CKNE (merged 2026-11-20): Chapters 49 and 50 drafted 2026-11-20/21; Chapters 51 and 52 drafted 2026-11-21; Part VI and its simulator `part6` done 2026-11-21; the `cilium-kpr` profile done 2026-11-21; Chapters 54 to 58 drafted 2026-11-28; next the Part VII simulator; find a beginner reader for Part V.
+7. CKNE (merged 2026-11-20): Chapters 49 and 50 drafted 2026-11-20/21; Chapters 51 and 52 drafted 2026-11-21; Part VI and its simulator `part6` done 2026-11-21; the `cilium-kpr` profile done 2026-11-21; Chapters 54 to 58 and the Part VII simulator `part7` drafted 2026-11-28; next Part VIII (Chapters 59 to 63) and the `bgp`, `istio`, and `multi` profiles; find a beginner reader for Part V.

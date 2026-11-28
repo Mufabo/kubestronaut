@@ -67,8 +67,9 @@ Only Chapters 37 to 58 are written so far; see [ROADMAP.md](ROADMAP.md).
 
 1. Part V, networking from zero: 37 to 47, in the netlab container. If you already know networking, take the `part5` quiz first and read only the chapters whose questions you miss.
 2. Part VI, Core Infrastructure and CNI: 48 to 52; mock exam `part6`
-3. Parts VII to X: 53 onward, as they are written (each Part ends with its mock exam)
-4. Part XI: 73, 74
+3. Part VII, Service Networking and DNS: 53 to 58; mock exam `part7`
+4. Parts VIII to X: 59 onward, as they are written (each Part ends with its mock exam)
+5. Part XI: 73, 74
 
 ### All six (Kubestronaut)
 
