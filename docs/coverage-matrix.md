@@ -300,7 +300,7 @@ tasks are written as `CH/Task N`.
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Optimizing LLM Traffic | 63 | | 61 (Istio, waypoints, HTTPRoute weights and timeouts); ch61-q06, ch61-q14 | planned |
+| Optimizing LLM Traffic | 63 | 63/Task 1–5; ch63-q01…q14 | 57 (Gateway API, weights, timeouts); 61 (Istio, waypoints, HTTPRoute weights and timeouts); ch61-q06, ch61-q14 | drafted |
 | Implementing Routing to Expose Networks | 59 | 59/Task 1–5; ch59-q01…q13 | 41/Task 1–2, 41/Task 4 (routes, DNAT); 53/Task 6 (LB-IPAM addresses), ch53-q07 | drafted |
 | Configuring Egress Gateways for Cluster Exit Traffic | 60 | 60/Task 1–4; ch60-q01…q11 | 41/Task 3 (masquerade); ch41-q10 | drafted |
 | Implementing Cross Cluster Service Discovery and Load Balancing | 62 | 62/Task 1–6; ch62-q01…q14 | 53 to 55 (Services, kube-proxy replacement, EndpointSlices), 56 (CoreDNS plugins); 61 (Istio sidecar and ambient, weighted routing, outlier detection), ch61-q09 | drafted |

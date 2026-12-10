@@ -1,0 +1,17 @@
+# Chapter 63 walkthrough: the InferencePool `chat`.
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: chat
+  namespace: llm
+spec:
+  selector:
+    matchLabels:
+      app: chat
+  targetPorts:
+    - number: 8000
+  endpointPickerRef:
+    name: chat-epp
+    port:
+      number: 9002
+    failureMode: FailOpen

@@ -1,0 +1,205 @@
+- id: ch63-q01
+  type: mcq
+  exams: [CKNE]
+  question: "Why does round-robin load balancing work poorly in front of LLM model servers?"
+  choices:
+    - "Model servers cannot keep TCP connections open"
+    - "Requests differ greatly in cost and servers keep state (queues, KV cache, cached prefixes, loaded adapters), so equal shares of requests are not equal shares of work"
+    - "LLM requests use UDP"
+    - "Round robin cannot send POST requests"
+  answer: B
+  explanation: "One request may take milliseconds and the next a minute of GPU time. A replica busy with long generations builds a queue while another sits idle, and only the replica that cached a prompt's prefix can skip recomputing it. Round robin sees none of that."
+
+- id: ch63-q02
+  type: mcq
+  exams: [CKNE]
+  question: "What is an InferencePool?"
+  choices:
+    - "A pool of GPUs that the scheduler assigns to Pods"
+    - "A Deployment type for model servers"
+    - "A Gateway API Inference Extension resource that groups model server Pods by label and port, and names the endpoint picker that chooses among them"
+    - "An Istio resource that caches model responses"
+  answer: C
+  explanation: "An InferencePool (`inference.networking.k8s.io/v1`) is like a Service without a ClusterIP: a `selector`, `targetPorts`, and an `endpointPickerRef`. HTTPRoutes name it as a backend instead of a Service."
+
+- id: ch63-q03
+  type: mcq
+  exams: [CKNE]
+  question: "How does a gateway such as Istio learn which Pod of an InferencePool should get a request?"
+  choices:
+    - "It reads the Pod list from the InferencePool's status"
+    - "It picks at random and retries on failure"
+    - "The model servers vote on the request"
+    - "Envoy's external processing (`ext_proc`) filter sends the request's headers and body to the endpoint picker over gRPC, and the picker answers with the chosen Pod's address"
+  answer: D
+  explanation: "The endpoint picker scores the pool's Pods from their metrics and the request itself, and returns the destination in a header (`x-gateway-destination-endpoint`). Envoy then forwards the request there."
+
+- id: ch63-q04
+  type: mcq
+  exams: [CKNE]
+  question: "Which signals does the llm-d endpoint picker's default profile use to score model server Pods?"
+  choices:
+    - "Queue depth, KV cache use, and how much of the prompt's prefix each Pod has cached"
+    - "CPU and memory use from the metrics server"
+    - "The Pods' age and restart count"
+    - "Round-trip time measured with ICMP"
+  answer: A
+  explanation: "Its default profile combines `queue-scorer`, `kv-cache-utilization-scorer`, and `prefix-cache-scorer`, fed by the model servers' Prometheus metrics (for vLLM, `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc`, and others)."
+
+- id: ch63-q05
+  type: mcq
+  exams: [CKNE]
+  question: "In this chapter's walkthrough, every request with the same prompt went to the same Pod while all Pods were idle. Why?"
+  choices:
+    - "Session affinity on the Gateway's Service"
+    - "The prefix-cache scorer prefers the Pod that has already processed that prompt's beginning, because it can reuse the cached work"
+    - "The other two Pods were not ready"
+    - "Istio hashes the client's IP address"
+  answer: B
+  explanation: "Prefix-cache affinity is one of the picker's scorers. When that Pod got busy, the queue scorer outweighed it and requests moved to idle Pods: the picker balances both."
+
+- id: ch63-q06
+  type: mcq
+  exams: [CKNE]
+  question: "A model server takes 40 seconds to generate a long answer, but clients get `504 upstream request timeout` after 15 seconds. What is the fix in Gateway API?"
+  choices:
+    - "Raise `max_tokens` in the request"
+    - "Add a retry policy"
+    - "Raise `timeouts.request` on the HTTPRoute rule to cover the longest expected generation"
+    - "Switch the Service to `sessionAffinity: ClientIP`"
+  answer: C
+  explanation: "The route's request timeout covers the whole response, streamed or not. Too short a timeout also wastes GPU time: the model server keeps generating an answer the gateway has already given up on."
+
+- id: ch63-q07
+  type: mcq
+  exams: [CKNE]
+  question: "An InferencePool's endpoint picker is down, and every request through the Gateway gets a 500. What does `failureMode: FailOpen` change?"
+  choices:
+    - "Nothing; it only affects TLS"
+    - "The gateway restarts the picker"
+    - "The gateway returns 503 instead of 500"
+    - "The gateway chooses a Pod of the pool itself when the picker does not answer, so requests keep flowing without the picker's smart choices"
+  answer: D
+  explanation: "`FailClose` (the default) rejects requests when the picker is unavailable; `FailOpen` falls back to the gateway's own load balancing. The chapter's walkthrough shows 200 with `FailOpen` and 500 with `FailClose` while the picker has no replicas."
+
+- id: ch63-q08
+  type: mcq
+  exams: [CKNE]
+  question: "How do you send 10% of a route's traffic to a new model version served by its own InferencePool?"
+  choices:
+    - "Two backendRefs on the route rule, both of kind InferencePool, with weights 9 and 1"
+    - "One InferencePool selecting both versions' Pods"
+    - "An annotation on the InferencePool"
+    - "Scale the new version to 10% of the old one's replicas behind one Service"
+  answer: A
+  explanation: "Weighted backendRefs work for InferencePools as they do for Services (Chapter 57). Each pool keeps its own endpoint picker, so each version is balanced by its own metrics."
+
+- id: ch63-q09
+  type: mcq
+  exams: [CKNE]
+  question: "The model name of an OpenAI-style request is in its JSON body. How can an HTTPRoute send each model to its own pool?"
+  choices:
+    - "HTTPRoute can match JSON body fields directly"
+    - "Body-based routing copies the model name into a header (`X-Gateway-Model-Name`), and the route matches that header"
+    - "Each model must use its own path prefix chosen by the client"
+    - "It cannot; one Gateway serves one model"
+  answer: B
+  explanation: "Gateway API matches paths, headers, query parameters, and methods, not bodies. A body-based router (an `ext_proc` component in front of the routing) extracts the model name into a header for ordinary header matches."
+
+- id: ch63-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Why do AI gateways offer rate limits counted in tokens instead of requests?"
+  choices:
+    - "Tokens are easier to count than requests"
+    - "Kubernetes cannot count requests"
+    - "One request can cost a thousand times more than another, so tokens measure the actual load and cost"
+    - "Requests cannot be rate limited over HTTP/2"
+  answer: C
+  explanation: "A per-request limit lets one client with huge prompts and long answers use far more of the model servers than another client with the same request rate. Counting prompt and completion tokens limits what really costs GPU time."
+
+- id: ch63-q11
+  type: mcq
+  exams: [CKNE]
+  question: "Which signal is the best basis for autoscaling a pool of LLM model servers?"
+  choices:
+    - "Pod CPU use"
+    - "The number of TCP connections to the Service"
+    - "The Gateway's request rate"
+    - "Queue depth or KV cache use reported by the model servers"
+  answer: D
+  explanation: "CPU says little about a GPU-bound server, and request rates hide how expensive each request is. Waiting requests and KV cache pressure show directly that the pool is short of capacity: the same metrics the endpoint picker reads."
+
+- id: ch63-q12
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `ai`, the model server Pods are labelled `app: llama` and serve on port 8000, and an endpoint picker Service `llama-epp` listens on port 9002. Create an InferencePool `llama` for them that keeps serving if the picker fails."
+  solution: |
+    ```bash
+    kubectl -n ai apply -f - <<'EOF'
+    apiVersion: inference.networking.k8s.io/v1
+    kind: InferencePool
+    metadata:
+      name: llama
+    spec:
+      selector:
+        matchLabels:
+          app: llama
+      targetPorts:
+        - number: 8000
+      endpointPickerRef:
+        name: llama-epp
+        port:
+          number: 9002
+        failureMode: FailOpen
+    EOF
+    ```
+
+    The picker itself must be configured for this pool (its `--pool-name` and `--pool-namespace`); the pool only points at it.
+
+- id: ch63-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Gateway `ai-gw` in namespace `ai` exists. Create an HTTPRoute `llama` that sends every request whose path starts with `/v1` to the InferencePool `llama`, allows requests of up to 5 minutes, and check that the route was accepted."
+  solution: |
+    ```bash
+    kubectl -n ai apply -f - <<'EOF'
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: llama
+    spec:
+      parentRefs:
+        - name: ai-gw
+      rules:
+        - matches:
+            - path:
+                type: PathPrefix
+                value: /v1
+          timeouts:
+            request: 300s
+          backendRefs:
+            - group: inference.networking.k8s.io
+              kind: InferencePool
+              name: llama
+    EOF
+    kubectl -n ai get httproute llama -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{"\n"}{end}'
+    ```
+
+    Without `group` and `kind`, the backendRef means a Service named `llama`, and the route reports `ResolvedRefs=False`.
+
+- id: ch63-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Requests through Gateway `ai-gw` to the InferencePool `llama` take long and seem unevenly spread. Show how many requests each model server Pod is running and has waiting."
+  solution: |
+    ```bash
+    for ip in $(kubectl -n ai get pods -l app=llama -o jsonpath='{.items[*].status.podIP}'); do
+      echo "== $ip"
+      kubectl -n ai run m --rm -i --restart=Never --image=nicolaka/netshoot:v0.14 -- \
+        curl -s "http://$ip:8000/metrics" | grep -E '^vllm:num_requests_(running|waiting)'
+    done
+    kubectl -n ai logs deploy/llama-epp --tail=20
+    ```
+
+    vLLM (and its simulator) report `vllm:num_requests_running` and `vllm:num_requests_waiting` on `/metrics`. A Pod with a long queue while others are idle means the picker is not in the path: check that the route's backendRef is the InferencePool, not a Service, and that the picker is running.

@@ -73,7 +73,7 @@ jobs:
           sudo install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
           trivy --version | head -1
           cosign version | grep GitVersion
-      - name: Install the pinned istioctl (Chapter 36 Part mesh, Chapter 61)
+      - name: Install the pinned istioctl (Chapter 36 Part mesh, Chapters 61 and 63)
         run: |
           set -a; source versions.env; set +a
           tarball="istioctl-${ISTIO_VERSION}-linux-amd64.tar.gz"
