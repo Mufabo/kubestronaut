@@ -52,11 +52,11 @@
   question: "A rule has a from entry with a namespaceSelector and a podSelector in the same list item. What does it allow?"
   choices:
     - "Pods matching the podSelector in Namespaces matching the namespaceSelector"
-    - "Every Pod in the matching Namespaces, plus every matching Pod in any Namespace"
+    - "Every Pod in the matching Namespaces, plus every matching Pod in the policy's own Namespace"
     - "Pods matching the podSelector in any Namespace"
     - "Nothing, because the two selectors cannot be combined"
   answer: A
-  explanation: "Selectors in one list item are combined with AND. Separate list items are combined with OR, so the same two selectors split into two items would allow much more."
+  explanation: "Selectors in one list item are combined with AND. Separate list items are combined with OR, so the same two selectors split into two items would allow much more: every Pod in the matching Namespaces, plus the matching Pods in the policy's own Namespace (a podSelector on its own never looks in other Namespaces)."
 
 - id: ch36-q06
   type: mcq

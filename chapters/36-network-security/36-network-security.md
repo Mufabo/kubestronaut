@@ -118,7 +118,8 @@ ingress:
 
 This allows Pods labeled `app: prometheus` in the Namespace `monitoring`. The version
 with two list items would allow every Pod in `monitoring` and every `app: prometheus`
-Pod in any Namespace.
+Pod in the policy's own Namespace: a `podSelector` on its own only looks in the
+Namespace the policy is in.
 
 ### What a policy cannot do
 
@@ -579,7 +580,7 @@ Allow calls to the `api` only from workloads that run as the ServiceAccount `cal
 **5.** `CKS` A rule has a from entry with a namespaceSelector and a podSelector in the same list item. What does it allow?
 
 - **A.** Pods matching the podSelector in Namespaces matching the namespaceSelector
-- **B.** Every Pod in the matching Namespaces, plus every matching Pod in any Namespace
+- **B.** Every Pod in the matching Namespaces, plus every matching Pod in the policy's own Namespace
 - **C.** Pods matching the podSelector in any Namespace
 - **D.** Nothing, because the two selectors cannot be combined
 
@@ -654,7 +655,7 @@ Allow calls to the `api` only from workloads that run as the ServiceAccount `cal
 
 **4. C.** Under a default deny in both directions, every Pod is isolated for ingress and for egress, so both halves of the flow need an allow rule: egress on the sender and ingress on the receiver. A missing half drops the traffic. Without a default deny, only the direction in which a Pod is isolated needs a rule.
 
-**5. A.** Selectors in one list item are combined with AND. Separate list items are combined with OR, so the same two selectors split into two items would allow much more.
+**5. A.** Selectors in one list item are combined with AND. Separate list items are combined with OR, so the same two selectors split into two items would allow much more: every Pod in the matching Namespaces, plus the matching Pods in the policy's own Namespace (a podSelector on its own never looks in other Namespaces).
 
 **6. B.** NetworkPolicy works at IP, port, and label level. It decides delivery only. Encryption needs TLS or an encrypted network path, and identity needs mTLS. HTTP filtering needs a proxy or a mesh.
 

@@ -1,0 +1,21 @@
+# Two items under from: Pods in ops OR Pods labelled app=monitor (in shop).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-monitor
+  namespace: shop
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ops
+        - podSelector:
+            matchLabels:
+              app: monitor
+      ports:
+        - port: http

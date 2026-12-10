@@ -1,0 +1,235 @@
+- id: ch64-q01
+  type: mcq
+  exams: [CKNE]
+  question: "A NetworkPolicy selects the Pods labelled `app: api`, has `policyTypes: [\"Ingress\"]`, and one ingress rule from `app: web`. No other policy selects these Pods. What may the api Pods send?"
+  choices:
+    - "Anything: the policy does not isolate them for egress"
+    - "Only replies to the web Pods"
+    - "Nothing: a policy isolates its Pods in both directions"
+    - "Only traffic to the web Pods"
+  answer: A
+  explanation: "A Pod is isolated only for the directions a selecting policy names. This policy names Ingress, so the api Pods' egress is untouched. Replies to web would pass anyway, because enforcement is stateful."
+
+- id: ch64-q02
+  type: mcq
+  exams: [CKNE]
+  question: "A policy selects `app: web`, has one egress rule to `app: api`, and no `policyTypes` field. What does it do to traffic into the web Pods?"
+  choices:
+    - "Nothing: the policy has no ingress rules"
+    - "It allows only the api Pods to call web"
+    - "It isolates the web Pods for ingress, with nothing allowed in"
+    - "The API server rejects a policy without policyTypes"
+  answer: C
+  explanation: "When policyTypes is missing, the API server fills it in: Ingress always, plus Egress because the policy has egress rules. With Ingress listed and no ingress rules, the web Pods accept nothing new unless another policy allows it."
+
+- id: ch64-q03
+  type: mcq
+  exams: [CKNE]
+  question: "A policy in namespace `shop` selects the api Pods. Its ingress rule has two items under `from`: a namespaceSelector for `kubernetes.io/metadata.name: ops`, and a podSelector for `app: monitor`. Who may connect?"
+  choices:
+    - "Only Pods labelled `app: monitor` in `ops`"
+    - "Every Pod in `ops`, and the Pods labelled `app: monitor` in `shop`"
+    - "Every Pod in `ops`, and the Pods labelled `app: monitor` in any namespace"
+    - "Nobody: a rule cannot mix the two selectors"
+  answer: B
+  explanation: "Separate items are alternatives (OR). The namespaceSelector item allows every Pod in ops, intruders included. A podSelector on its own only matches Pods in the policy's own namespace, shop. Putting both selectors in one item would mean monitor Pods in ops only."
+
+- id: ch64-q04
+  type: mcq
+  exams: [CKNE]
+  question: "The Service `db` listens on port 80 and sends to `targetPort: 5432` on the db Pods. Which port must an ingress rule on the db Pods allow so that the api Pods can use the Service?"
+  choices:
+    - "80"
+    - "Both 80 and 5432"
+    - "Any port, because Service traffic bypasses policies"
+    - "5432"
+  answer: D
+  explanation: "The connection to the Service is translated to a Pod address and the Pod's port before the policy decides. The policy sees port 5432 on the db Pod; port 80 never reaches it."
+
+- id: ch64-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A default deny for both directions applies to every Pod in a namespace, and nothing else is allowed. Which still works?"
+  choices:
+    - "The kubelet's readiness probes from the Pod's own node"
+    - "DNS lookups from the Pods"
+    - "Requests from Pods in other namespaces"
+    - "Requests from the other nodes of the cluster"
+  answer: A
+  explanation: "Traffic from a Pod's own node is not blocked, so probes keep the Pods ready (Cilium always allows reserved:host in). DNS is egress to CoreDNS and needs its own rule; other namespaces and other nodes are peers like any other and are dropped."
+
+- id: ch64-q06
+  type: mcq
+  exams: [CKNE]
+  question: "`hubble observe --type policy-verdict` shows `web ... <> api ... policy-verdict:none INGRESS DENIED` for a request from web to api. What is missing?"
+  choices:
+    - "An egress rule for api on the web Pods"
+    - "An ingress rule for web in a policy that selects the api Pods"
+    - "A DNS rule for the web Pods"
+    - "A Service for the api Pods"
+  answer: B
+  explanation: "The packet got out of web, so web's egress is fine. It was denied as it reached api: no policy selecting the api Pods allows web in. The direction in the verdict names the end that lacks its rule."
+
+- id: ch64-q07
+  type: mcq
+  exams: [CKNE]
+  question: "On Cilium, a policy gives the web Pods one egress rule: `ipBlock: {cidr: 10.244.0.0/16}`, the cluster's whole Pod CIDR. What can web reach?"
+  choices:
+    - "Every Pod in the cluster"
+    - "Every Pod in its own namespace"
+    - "No Pod: Cilium matches Pods by identity, and ipBlock only matches addresses outside the cluster"
+    - "Only Pods on its own node"
+  answer: C
+  explanation: "Cilium gives Pods label-based identities and gives CIDR identities only to addresses outside the cluster, so an ipBlock never matches a Pod, even one inside the range. Pods are allowed with podSelector and namespaceSelector. Other CNIs may treat ipBlock differently; the Kubernetes documentation says it is meant for addresses outside the cluster."
+
+- id: ch64-q08
+  type: mcq
+  exams: [CKNE]
+  question: "The api Pods are isolated for egress with no egress rules. A policy lets web connect to api on port 8080. Does web get api's responses?"
+  choices:
+    - "No: api needs an egress rule to web"
+    - "Only if web is not isolated for ingress"
+    - "Only for UDP"
+    - "Yes: enforcement is stateful, so replies to an allowed connection pass"
+  answer: D
+  explanation: "Connection tracking remembers the allowed connection, and its replies pass in both directions without a policy lookup. Rules are written for the end that opens a connection."
+
+- id: ch64-q09
+  type: mcq
+  exams: [CKNE]
+  question: "Which of these can a standard NetworkPolicy express?"
+  choices:
+    - "Allow egress to 192.0.2.0/24 except 192.0.2.7"
+    - "Deny one Pod while the rest of its namespace is allowed"
+    - "Allow only `GET /status` requests to the api"
+    - "Allow egress to `api.partner.example` by name"
+  answer: A
+  explanation: "An ipBlock can carve exceptions out of its CIDR. The API has no deny rules or priorities, nothing at layer 7, and no DNS names; Chapter 65 shows the CNI policies that add those."
+
+- id: ch64-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Why should you test a policy matrix from inside the Pods the policies select, for example with `kubectl exec`, instead of from a new test Pod?"
+  choices:
+    - "Because a new Pod cannot use curl under a default deny"
+    - "Because a test Pod has other labels, so policies treat it as a different source"
+    - "Because exec bypasses the policies"
+    - "Because Hubble only records traffic from exec sessions"
+  answer: B
+  explanation: "Policies select by labels and namespaces, and Cilium enforces them on identities made of those labels. A test Pod with other labels is another row of the matrix. An ephemeral debug container inside the Pod shares its identity."
+
+- id: ch64-q11
+  type: mcq
+  exams: [CKNE]
+  question: "Which ports entry allows TCP ports 5000 to 5500 to the selected Pods?"
+  choices:
+    - "`port: 5000-5500`"
+    - "`ports: [5000, 5500]`"
+    - "`port: 5000` with `endPort: 5500`"
+    - "`port: 5000` with `range: 500`"
+  answer: C
+  explanation: "endPort turns a numeric port into an inclusive range. It works with numbers only, not named ports, and the protocol defaults to TCP."
+
+- id: ch64-q12
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `pay`, deny all traffic into and out of every Pod, then let every Pod resolve names through CoreDNS, and only through CoreDNS. Show that a lookup works from the Deployment `checkout`."
+  solution: |
+    ```bash
+    kubectl -n pay apply -f - <<'EOF'
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny
+    spec:
+      podSelector: {}
+      policyTypes: ["Ingress", "Egress"]
+    ---
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-dns
+    spec:
+      podSelector: {}
+      policyTypes: ["Egress"]
+      egress:
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+              podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+          ports:
+            - protocol: UDP
+              port: 53
+            - protocol: TCP
+              port: 53
+    EOF
+    kubectl -n pay exec deploy/checkout -- nslookup kubernetes.default
+    ```
+
+    The namespace and Pod selectors share one item, so only the CoreDNS Pods are allowed, not all of `kube-system`. TCP 53 covers large answers.
+
+- id: ch64-q13
+  type: task
+  exams: [CKNE]
+  prompt: "The Prometheus Pods (label `app: prometheus`) in namespace `monitoring` must scrape every Pod in namespace `pay` on its container port named `metrics`. No other Pod may use that permission. `pay` has a default deny."
+  solution: |
+    ```bash
+    kubectl -n pay apply -f - <<'EOF'
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-prometheus
+    spec:
+      podSelector: {}
+      policyTypes: ["Ingress"]
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
+              podSelector:
+                matchLabels:
+                  app: prometheus
+          ports:
+            - port: metrics
+    EOF
+    kubectl -n pay describe networkpolicy allow-prometheus
+    ```
+
+    One peer with both selectors means Prometheus Pods in `monitoring` only. The named port resolves on each `pay` Pod, whatever number it has there. If `monitoring` also has a default deny, the Prometheus Pods need a matching egress rule there.
+
+- id: ch64-q14
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `pay`, the Pods labelled `app: payments` may call the bank's network, 192.0.2.0/24, on TCP port 443, except 192.0.2.7. Write the policy, and show which end drops a request to 192.0.2.7 on a Cilium cluster."
+  solution: |
+    ```bash
+    kubectl -n pay apply -f - <<'EOF'
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: payments-bank
+    spec:
+      podSelector:
+        matchLabels:
+          app: payments
+      policyTypes: ["Egress"]
+      egress:
+        - to:
+            - ipBlock:
+                cidr: 192.0.2.0/24
+                except: ["192.0.2.7/32"]
+          ports:
+            - protocol: TCP
+              port: 443
+    EOF
+    kubectl -n pay exec deploy/payments -- curl -sk -m 2 https://192.0.2.7/; echo "exit $?"
+    relay=$(kubectl -n kube-system get service hubble-relay -o jsonpath='{.spec.clusterIP}')
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- hubble observe --server "$relay:80" \
+      --type policy-verdict --from-pod pay/payments --to-ip 192.0.2.7 --last 1
+    ```
+
+    curl times out (exit 28), and Hubble shows `policy-verdict:none EGRESS DENIED`: the payments Pod's own egress check dropped it. The policy isolates the payments Pods for egress, so if they need DNS, they need a DNS rule too.
