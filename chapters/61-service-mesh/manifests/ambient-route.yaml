@@ -1,0 +1,20 @@
+# Chapter 61 walkthrough: layer 7 rules for the Service web in ambient mode,
+# applied by the namespace's waypoint: 80/20 between the versions, and a
+# 1-second timeout.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  namespace: demo-ambient
+spec:
+  parentRefs:
+    - group: ""
+      kind: Service
+      name: web
+      port: 80
+  rules:
+    - timeouts:
+        request: 1s
+      backendRefs:
+        - {name: web-v1, port: 80, weight: 80}
+        - {name: web-v2, port: 80, weight: 20}

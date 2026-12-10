@@ -1,0 +1,237 @@
+- id: ch61-q01
+  type: mcq
+  exams: [CKNE]
+  question: "What does a service mesh add that a Kubernetes Service alone does not?"
+  choices:
+    - "Proxies in the path of every request between workloads, configured centrally, that handle retries, timeouts, traffic splitting, and mTLS"
+    - "Pod IP addresses that are routable outside the cluster"
+    - "DNS names for Services"
+    - "A load balancer address for every Service"
+  answer: A
+  explanation: "A Service spreads connections over endpoints and nothing more. A mesh puts proxies (sidecars, or ztunnel and waypoints) in the path and a control plane (`istiod`) that configures them, so resilience, routing, and encryption move out of the application code. DNS names and load balancer addresses come from Kubernetes itself."
+
+- id: ch61-q02
+  type: mcq
+  exams: [CKNE]
+  question: "You label a namespace `istio-injection=enabled`. Its running Pods still show `1/1`. Why?"
+  choices:
+    - "Injection needs the ambient profile"
+    - "The label must be on each Pod, not the namespace"
+    - "Sidecars are added when a Pod is created; existing Pods get one only when they are recreated, for example by `kubectl rollout restart deployment`"
+    - "istiod has to be restarted to see the label"
+  answer: C
+  explanation: "The injection webhook changes Pods at creation time. Restart the Deployments and the new Pods come up `2/2` with `istio-proxy`. Ambient mode is different: its label takes effect on running Pods without a restart."
+
+- id: ch61-q03
+  type: mcq
+  exams: [CKNE]
+  question: "In Istio's ambient mode, which component handles mTLS and layer 4 for every Pod on a node?"
+  choices:
+    - "A sidecar in each Pod"
+    - "The waypoint proxy"
+    - "kube-proxy"
+    - "ztunnel, a DaemonSet with one proxy per node"
+  answer: D
+  explanation: "ztunnel encrypts and authenticates connections with the workloads' identities and carries them in HBONE tunnels (port 15008). Waypoints are optional Envoy proxies for layer 7 rules; ambient Pods have no sidecar."
+
+- id: ch61-q04
+  type: mcq
+  exams: [CKNE]
+  question: "In ambient mode, an HTTPRoute with a Service as its parent sets a timeout, but requests are never cut off. `istioctl ztunnel-config workloads` shows `WAYPOINT None` for the Service's Pods. What is missing?"
+  choices:
+    - "A DestinationRule for the Service"
+    - "A waypoint that the namespace (or Service) uses: ztunnel only does layer 4, and layer 7 rules run in a waypoint"
+    - "Sidecar injection"
+    - "A Gateway of class `istio` in front of the namespace"
+  answer: B
+  explanation: "Create one with `istioctl waypoint apply -n <ns> --enroll-namespace`, which deploys a Gateway of class `istio-waypoint` and labels the namespace `istio.io/use-waypoint`. Then the route's status shows `ResolvedWaypoints=True` and the waypoint enforces the timeout."
+
+- id: ch61-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A VirtualService routes 10% of traffic to `subset: v2`, but there is no DestinationRule for the host. What happens?"
+  choices:
+    - "Istio sends all traffic to v1"
+    - "Istio creates the subset from the Pod labels automatically"
+    - "The subset is undefined, so requests routed to it fail; `istioctl analyze` reports the missing subset"
+    - "The VirtualService is rejected by the API server"
+  answer: C
+  explanation: "Subsets are defined only in a DestinationRule (`subsets: [{name: v2, labels: {version: v2}}]`). The VirtualService is valid YAML, so the API server accepts it; the problem shows in traffic and in `istioctl analyze`."
+
+- id: ch61-q06
+  type: mcq
+  exams: [CKNE]
+  question: "Which field makes a caller get `504` after one second instead of waiting for a slow service?"
+  choices:
+    - "`timeout: 1s` on the VirtualService's http route (or `timeouts.request: 1s` on an HTTPRoute rule)"
+    - "`retries.perTryTimeout: 1s` alone"
+    - "`outlierDetection.interval: 1s`"
+    - "`terminationGracePeriodSeconds: 1`"
+  answer: A
+  explanation: "The route timeout bounds the whole request, retries included; Envoy answers `504 Gateway Timeout` when it expires. `perTryTimeout` bounds each attempt of a retry, and the outlier detection interval is how often endpoints are analysed."
+
+- id: ch61-q07
+  type: mcq
+  exams: [CKNE]
+  question: "With Istio's default retry policy, a service with one broken endpoint returns many `502` responses to its callers. Why are they not retried?"
+  choices:
+    - "Istio has no retries unless a VirtualService defines them"
+    - "Retries only work in ambient mode"
+    - "`502` responses come from the application, which Envoy never retries"
+    - "The default policy retries connection failures and `503`, not every 5xx; a VirtualService with `retryOn: 5xx` (or `gateway-error`) covers `502`"
+  answer: D
+  explanation: "Istio retries twice by default, on connection failures and `503`. For other errors, set `retries: {attempts: 3, retryOn: 5xx}` on the route; Envoy then sends each retry to a different endpoint where it can."
+
+- id: ch61-q08
+  type: mcq
+  exams: [CKNE]
+  question: "Why should retries be few and limited to idempotent requests?"
+  choices:
+    - "Envoy can only retry GET requests"
+    - "Each retry adds load to a service that may already be struggling, and a retried non-idempotent request (a payment) may run twice"
+    - "Retries disable mTLS"
+    - "Retries reset outlier detection"
+  answer: B
+  explanation: "A burst of failures with 3 retries per request can quadruple the traffic to a sick service, and a request that changed state before failing would change it again. Combine a small `attempts` with a timeout."
+
+- id: ch61-q09
+  type: mcq
+  exams: [CKNE]
+  question: "A DestinationRule has `outlierDetection: {consecutive5xxErrors: 2, baseEjectionTime: 60s}`. One Pod returns 5xx for every request but passes its readiness probe. What happens?"
+  choices:
+    - "Callers' proxies eject the endpoint after two consecutive 5xx responses and stop sending it requests for 60 seconds, longer if it is ejected again; Kubernetes still lists it as ready"
+    - "Kubernetes removes the Pod from the EndpointSlice"
+    - "The Pod is restarted"
+    - "Nothing, until the readiness probe fails"
+  answer: A
+  explanation: "Outlier detection runs in each caller's proxy and judges endpoints by real responses. `istioctl proxy-config endpoint` shows the ejected endpoint as `OUTLIER CHECK FAILED`; `kubectl` does not know."
+
+- id: ch61-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Which command shows the weights and timeout that a client Pod's sidecar actually uses for the Service `web`?"
+  choices:
+    - "`kubectl get virtualservice web -o yaml`"
+    - "`kubectl describe service web`"
+    - "`istioctl proxy-config routes <client pod> -n <ns>`"
+    - "`istioctl ztunnel-config workloads`"
+  answer: C
+  explanation: "The VirtualService is what you asked for; `proxy-config routes` (with `-o json` for details) shows what `istiod` sent the proxy: weighted clusters such as `outbound|80|v1|web...` and the timeout. `proxy-config cluster` and `proxy-config endpoint` show the subsets and their endpoints."
+
+- id: ch61-q11
+  type: mcq
+  exams: [CKNE]
+  question: "ztunnel's access log shows `src.identity=\"spiffe://cluster.local/ns/shop/sa/client\"`. What is this?"
+  choices:
+    - "The client Pod's IP address in URL form"
+    - "The DNS name of the client Service"
+    - "The Kubernetes API server's address"
+    - "The workload's SPIFFE identity, from its mTLS certificate: trust domain, namespace, and service account"
+  answer: D
+  explanation: "Every mesh workload gets a certificate whose identity has the form `spiffe://<trust domain>/ns/<namespace>/sa/<service account>`. Authorization policies (Chapter 68) are written in terms of it, not of IP addresses."
+
+- id: ch61-q12
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `shop`, whose Pods have sidecars, send 90% of the requests for the Service `api` to the Pods labelled `version: v1` and 10% to those labelled `version: v2`."
+  solution: |
+    ```yaml
+    apiVersion: networking.istio.io/v1
+    kind: DestinationRule
+    metadata:
+      name: api
+      namespace: shop
+    spec:
+      host: api
+      subsets:
+        - name: v1
+          labels: {version: v1}
+        - name: v2
+          labels: {version: v2}
+    ---
+    apiVersion: networking.istio.io/v1
+    kind: VirtualService
+    metadata:
+      name: api
+      namespace: shop
+    spec:
+      hosts: [api]
+      http:
+        - route:
+            - destination: {host: api, subset: v1}
+              weight: 90
+            - destination: {host: api, subset: v2}
+              weight: 10
+    ```
+
+    Check what a caller's proxy received: `istioctl proxy-config routes deploy/<client> -n shop -o json` lists the two weighted clusters.
+
+- id: ch61-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Calls to the Service `inventory` in namespace `shop` sometimes hang for many seconds, and one replica fails often. Give each request at most 2 seconds, retry failed (5xx) requests twice, and stop calling a replica for 30 seconds after 3 consecutive 5xx errors."
+  solution: |
+    ```yaml
+    apiVersion: networking.istio.io/v1
+    kind: VirtualService
+    metadata:
+      name: inventory
+      namespace: shop
+    spec:
+      hosts: [inventory]
+      http:
+        - timeout: 2s
+          retries:
+            attempts: 2
+            perTryTimeout: 1s
+            retryOn: 5xx
+          route:
+            - destination: {host: inventory}
+    ---
+    apiVersion: networking.istio.io/v1
+    kind: DestinationRule
+    metadata:
+      name: inventory
+      namespace: shop
+    spec:
+      host: inventory
+      trafficPolicy:
+        outlierDetection:
+          consecutive5xxErrors: 3
+          interval: 5s
+          baseEjectionTime: 30s
+    ```
+
+    The route timeout bounds the request including its retries, so `perTryTimeout` (here 1s) keeps a hanging attempt from using up all of it.
+
+- id: ch61-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Put namespace `orders` into Istio's ambient mesh, and give requests to its Service `orders` a 2-second timeout."
+  solution: |
+    ```bash
+    kubectl label namespace orders istio.io/dataplane-mode=ambient
+    istioctl waypoint apply -n orders --enroll-namespace --wait
+    kubectl apply -f - <<'EOF'
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: orders
+      namespace: orders
+    spec:
+      parentRefs:
+        - group: ""
+          kind: Service
+          name: orders
+          port: 80
+      rules:
+        - timeouts:
+            request: 2s
+          backendRefs:
+            - name: orders
+              port: 80
+    EOF
+    kubectl -n orders get httproute orders -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status} {end}'; echo
+    ```
+
+    No restart is needed. The ambient label gives the Pods ztunnel (layer 4, mTLS); the waypoint applies the layer 7 timeout, and the route reports `ResolvedWaypoints=True`.

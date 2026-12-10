@@ -1,0 +1,126 @@
+# Chapter 61 walkthrough: the namespace demo, with sidecar injection on.
+#   web      two versions (label version v1 and v2) behind the Service web
+#   flaky    one good test server and one that breaks every response, behind
+#            the Service flaky
+#   client   a netshoot Pod to test from
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    istio-injection: enabled
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-v1
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web, version: v1}
+  template:
+    metadata:
+      labels: {app: web, version: v1}
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-v2
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web, version: v2}
+  template:
+    metadata:
+      labels: {app: web, version: v2}
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: demo
+spec:
+  selector: {app: web}
+  ports:
+    - {name: http, port: 80, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flaky-good
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: flaky, health: good}
+  template:
+    metadata:
+      labels: {app: flaky, health: good}
+    spec:
+      containers:
+        - name: flaky
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flaky-bad
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: flaky, health: bad}
+  template:
+    metadata:
+      labels: {app: flaky, health: bad}
+    spec:
+      containers:
+        # Answers every connection with a 503 before reading the request,
+        # which Envoy reports to the client as a broken upstream (502).
+        - name: flaky
+          image: nicolaka/netshoot:v0.14
+          command:
+            - socat
+            - TCP-LISTEN:8080,fork,reuseaddr
+            - "SYSTEM:printf 'HTTP/1.1 503 Service Unavailable\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbad\n'"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flaky
+  namespace: demo
+spec:
+  selector: {app: flaky}
+  ports:
+    - {name: http, port: 80, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: client}
+  template:
+    metadata:
+      labels: {app: client}
+    spec:
+      containers:
+        - name: client
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]

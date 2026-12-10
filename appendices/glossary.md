@@ -15,11 +15,13 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Advertise / withdraw** (BGP): announce that a prefix can be reached through you, or take that back. (59)
 - **Agent** (CNI): the plugin's long-running Pod on every node, usually from a DaemonSet; it installs the binary and configuration and maintains the node's routes and rules. (49)
 - **ALPN** (Application-Layer Protocol Negotiation): TLS extension in which client and server agree on HTTP/2 or HTTP/1.1. (44)
+- **Ambient mode** (Istio): a mesh data plane without sidecars: ztunnel on every node for layer 4 and mTLS, and waypoint proxies only where layer 7 rules are needed; a namespace label turns it on without restarting Pods. (61)
 - **Application layer**: the top layer of the TCP/IP model; what programs say to each other (HTTP, DNS, TLS). (38)
 - **ARP** (Address Resolution Protocol): finds the MAC address that belongs to an IP address on the local network, by broadcast. (39)
 - **ARP cache / neighbour table**: a host's stored IP-to-MAC mappings, shown by `ip neigh`. (39)
 - **AS number** (ASN): an autonomous system's number; 64512 to 65534 are private. (59)
 - **AS path**: the autonomous systems a BGP advertisement passed through; prevents loops, and shorter is preferred. (59)
+- **Attach** (Gateway API): a Route naming a Gateway in `parentRefs`; the Gateway's listeners decide with `allowedRoutes` whether it is accepted. (57)
 - **Authoritative server**: a DNS server that holds a zone's records and gives the official answers for it. (43)
 - **Autonomous system** (AS): a network under one organization's control with one routing policy, identified by an AS number. (59)
 
@@ -36,6 +38,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## C
 
 - **CA** (certificate authority): signs certificates; clients trust a certificate if they trust the CA that signed it. (44)
+- **Canary release**: giving a new version a small share of real traffic before it gets all of it. (57)
 - **Capture file** (pcap): raw packets saved by `tcpdump -w`, read with `tcpdump -r` or Wireshark. (38)
 - **Certificate**: a signed document that binds a public key to names (SANs) for a period of time. (44)
 - **Chain** (iptables): an ordered list of rules, either built in (one per hook) or custom. (46)
@@ -45,6 +48,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **CiliumLoadBalancerIPPool**: the Cilium object that lists the address blocks LB-IPAM hands out to LoadBalancer Services. (53)
 - **CiliumNode**: Cilium's per-node object, holding the address blocks the operator allocated to the node. (50)
 - **CiliumPodIPPool**: a multi-pool IPAM pool (`cilium.io/v2alpha1`): a list of CIDRs and a block size. (50)
+- **Circuit breaking**: stopping calls to an endpoint or service that is failing or overloaded instead of letting every caller wait on it; in Istio, outlier detection and connection pool limits in a DestinationRule. (61)
 - **ClientHello**: the first TLS handshake message; carries SNI and ALPN in the clear. (44)
 - **Cluster CIDR**: the address range for all Pods of a cluster (`--cluster-cidr`, kind's `podSubnet`), from which each node's `podCIDR` is carved. (48)
 - **Cluster-pool IPAM**: Cilium's default IPAM mode; its operator hands each node a range from Cilium's own pool (`10.0.0.0/8` by default), ignoring the node's `podCIDR`. (49)
@@ -59,6 +63,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Connection timed out**: no answer came back: packets lost or dropped on the way. (42)
 - **conntrack** (connection tracking): netfilter's table of connections; remembers NAT translations and gives packets a state. (41, 46)
 - **Container**: a process running in its own set of namespaces, with resource limits; shares the host's kernel. (45)
+- **Control plane / data plane** (mesh): the component that configures a mesh's proxies (`istiod` in Istio), and the proxies that carry the traffic. (61)
 - **CoreDNS**: the DNS server of a Kubernetes cluster: the Deployment `coredns` behind the Service `kube-dns` (`10.96.0.10` in the lab cluster). (56)
 - **Corefile**: CoreDNS's configuration, a list of server blocks; kept in the ConfigMap `kube-system/coredns`. (56)
 - **crictl**: the container runtime's command-line client on a node: lists containers and shows their details, such as their PID. (52)
@@ -70,6 +75,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Decapsulation**: removing the headers of each layer on receipt. (38)
 - **Default gateway / default route**: the route used when nothing more specific matches (`default` = `0.0.0.0/0`) and the router it points to. (41)
 - **Delegate** (CNI): a plugin that a meta-plugin such as Multus calls on a Pod's behalf. (51)
+- **DestinationRule** (Istio): what happens to traffic for a host once it is routed there: subsets, load balancing, connection pool limits, outlier detection. (61)
 - **DNAT** (destination NAT): rewriting the destination address (and port) of packets; port forwarding, Service virtual IPs. (41, 46)
 - **DNS** (Domain Name System): translates names into addresses (and more). (43)
 - **`dnsPolicy`**: the Pod field that decides what the kubelet writes into the Pod's `/etc/resolv.conf`; `ClusterFirst` by default, while `Default` means the node's resolver. (52)
@@ -84,14 +90,14 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **eBGP / iBGP**: BGP between different autonomous systems, and inside one. (59)
 - **eBPF**: small programs loaded into the Linux kernel and attached to interfaces or other hooks; Cilium's data plane. (49)
 - **ECMP** (equal-cost multipath): several equally good next hops for one prefix, used together; a router spreads connections over them. (59)
-- **Egress gateway**: a chosen exit point where outgoing traffic is SNATed to a known address. (41; Chapter 60)
-- **Egress gateway**: a node (or proxy) that chosen outbound traffic must leave the cluster through, so it gets one fixed source address. (60)
+- **Egress gateway**: a node (or proxy) that chosen outbound traffic must leave the cluster through, so it gets one fixed source address. (41, 60)
 - **Egress IP**: the source address an egress gateway gives the traffic it sends out; it must be configured on the gateway node. (60)
 - **Encapsulation**: each layer wrapping the data of the layer above in its own header. (38)
 - **Encapsulation overhead**: the bytes an overlay adds to every packet; 50 for VXLAN over IPv4, 20 for IP-in-IP. (49)
 - **Endpoint** (Cilium): a Pod (or other workload) that a Cilium agent manages on its node, with an ID and a security identity. (52)
 - **Endpoint conditions**: `ready`, `serving`, and `terminating` on each endpoint of an EndpointSlice; only ready endpoints get new connections. (55)
 - **Endpoints / EndpointSlice**: the objects that list the ready Pod addresses and ports behind a Service; EndpointSlices are the current form. (53)
+- **Envoy**: an open-source layer 7 proxy; Cilium runs it as the DaemonSet `cilium-envoy` for the Gateway API, and Istio uses it for gateways, sidecars, and waypoints. (57)
 - **Ephemeral container**: an extra container that `kubectl debug` adds to a running Pod, in its namespaces, for debugging; it stays until the Pod is deleted. (52)
 - **Ephemeral port**: a random port the kernel picks for the client end of a connection. (42)
 - **Established**: a TCP connection whose handshake has completed (`ESTAB` in `ss`); also a conntrack state. (42, 46)
@@ -109,14 +115,21 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## G
 
+- **GAMMA** (Gateway API for Mesh Management and Administration): the Gateway API used for traffic inside a mesh, with routes whose parent is a Service instead of a Gateway. (61)
+- **Gateway** (Gateway API): one gateway instance: its GatewayClass and its listeners. (57)
 - **Gateway / next hop**: the router a route points to. (41)
+- **Gateway API**: Kubernetes' CRDs for routing traffic into (and inside) a cluster: GatewayClass, Gateway, and Routes; the successor of Ingress. (57)
+- **GatewayClass**: a kind of gateway, and the controller that implements it (`cilium`, `istio`, ...). (57)
 - **Geneve**: an overlay protocol similar to VXLAN, on UDP port 6081. (45)
 - **Graceful termination**: shutting a Pod down without refusing requests: a preStop hook keeps it serving while the endpoint change spreads, inside `terminationGracePeriodSeconds`. (55)
 - **gRPC**: a remote-procedure-call protocol that runs on HTTP/2. (44)
+- **GRPCRoute**: a Route for gRPC, matching services and methods; the gateway speaks HTTP/2 to the backend. (57)
 
 ## H
 
+- **h2c**: HTTP/2 over plain TCP, without TLS. (57)
 - **Handshake** (TCP): SYN, SYN-ACK, ACK; sets up a connection. (42)
+- **HBONE** (HTTP-Based Overlay Network Environment): Istio ambient's tunnel between ztunnels and waypoints: HTTP/2 CONNECT inside mTLS, on port 15008. (61)
 - **Header**: the information in front of a packet's payload: addresses and handling instructions. (38)
 - **Headless Service**: a Service with `clusterIP: None`; its DNS name returns the Pods' addresses instead of a virtual IP. (53)
 - **Health check node port** (`healthCheckNodePort`): the port on which kube-proxy tells a load balancer whether a node has a local endpoint of a LoadBalancer Service with `externalTrafficPolicy: Local` (200 or 503). (55)
@@ -128,6 +141,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **`host-local`**: the reference IPAM plugin; hands out addresses from configured ranges and records them in files under `/var/lib/cni/networks/` on the node. (48)
 - **`hostNetwork`**: a Pod setting that skips the Pod's own network namespace; the Pod uses the node's interfaces and address and needs no CNI plugin. (48)
 - **HTTP**: the request-response protocol of the web and of most APIs. (44)
+- **HTTPRoute**: a Route for HTTP: host names, and rules with matches, filters (redirects, rewrites, header changes), and weighted `backendRefs`. (57)
 - **HTTPS**: HTTP inside TLS, port 443 by default. (44)
 - **Hubble**: Cilium's observability layer: every agent records flows, and the Hubble Relay collects them from all nodes; queried with `hubble observe`. (58)
 
@@ -135,6 +149,8 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **ICMP** (Internet Control Message Protocol): helper protocol for tests (ping) and error messages (unreachable, time exceeded). (38, 41)
 - **`iflink`**: in `/sys/class/net/<if>/iflink`, the index of the other end of a veth pair; shown as `@ifN` by `ip link`. (52)
+- **Ingress** (Kubernetes): the older API for HTTP routing into a cluster: host and path rules and TLS, with everything else in controller-specific annotations. (57)
+- **ingress2gateway**: the SIG Network tool that converts Ingress objects into Gateway API resources. (57)
 - **Interface** (network interface): a host's connection point to a network, such as `eth0`. (37)
 - **Internet layer**: the TCP/IP layer that gets packets between hosts across networks (IP). (38)
 - **IP address**: the address that identifies a host on an IP network. (37, 40)
@@ -169,6 +185,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Link layer**: the TCP/IP layer that carries frames across one link (Ethernet). (38)
 - **Link-local address**: valid only on one link: `169.254.0.0/16` in IPv4, `fe80::/10` in IPv6. (40)
 - **Listen**: a server socket waiting for connections (`LISTEN` in `ss`). (42)
+- **Listener** (Gateway API): one entry point of a Gateway: protocol, port, host name, TLS, and which namespaces may attach Routes. (57)
 - **LoadBalancer Service**: a NodePort Service plus an external address provided by a cloud or an implementation such as Cilium LB-IPAM or MetalLB. (53)
 - **Longest prefix match**: when several routes match, the most specific one wins. (41)
 - **Loopback**: a host's interface to itself (`lo`, `127.0.0.1`, `::1`). (37, 40)
@@ -215,6 +232,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **On-link**: directly reachable on an interface, without a router. (40, 41)
 - **Operator** (Cilium): the cluster-wide controller next to the agents; it handles work not tied to one node, such as IPAM ranges and cleanup. (49)
 - **OSI model**: an older seven-layer model whose numbering (L2, L3, L4, L7) is still used. (38)
+- **Outlier detection**: a proxy's ejection of an endpoint from its load-balancing pool after errors (such as consecutive 5xx responses), for a time that grows each time it is ejected again. (61)
 - **Overlay network**: a network carried inside another by encapsulation, such as Pod traffic in VXLAN between nodes. (38, 45)
 
 ## P
@@ -243,11 +261,15 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **Readiness probe**: the kubelet's regular check of whether a container can serve; its result decides whether the Pod is an endpoint that gets traffic. (55)
 - **Recursive resolver**: a DNS server that finds answers for clients by asking other servers, and caches them. (43)
+- **ReferenceGrant**: an object in a namespace that allows Routes from another namespace to refer to its Services. (57)
 - **Resource record**: one DNS entry: name, type, TTL, data. (43)
 - **Retransmission**: TCP sending an unanswered segment again, such as a SYN with the same sequence number after one second. (52)
+- **Retry**: sending a failed request again, to another endpoint where possible; in Istio, `retries` on a route (`attempts`, `perTryTimeout`, `retryOn`). (61)
 - **Reverse lookup**: finding the name of an address, through a PTR record. (43)
+- **Reverse proxy**: a server that accepts clients' requests and forwards each one, over its own connection, to a backend it chooses. (57)
 - **RIB** (routing information base): a router's table of every route it learned, from which it picks the best per prefix. (59)
 - **Root** (DNS): the top of the name tree, the final dot of a fully qualified name. (43)
+- **Route** (Gateway API): an object (`HTTPRoute`, `GRPCRoute`, `TLSRoute`, ...) that says which requests go to which backends. (57)
 - **Router**: a device that forwards packets between networks by IP address. (39, 41)
 - **Routing protocol**: a protocol with which routers tell each other which addresses they can reach, so routes change with the network. (59)
 - **Routing table**: a host's list of routes, shown by `ip route`. (41)
@@ -267,12 +289,15 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **SERVFAIL**: DNS status meaning the server could not get an answer. (43)
 - **Service**: a Kubernetes object that gives a set of Pods, chosen by label selector, one stable virtual address and DNS name, and spreads connections across them. (53)
 - **Service CIDR**: the address range ClusterIPs come from (`10.96.0.0/16` in the lab cluster). (53)
+- **Service mesh**: proxies in the path of every request between workloads, configured by a control plane, that add retries, timeouts, traffic splitting, mTLS, and telemetry without changing the applications. (61)
 - **Session affinity** (`sessionAffinity: ClientIP`): sending every connection from one client address to the same endpoint. (53)
 - **Set / map** (nftables): a lookup table kept inside an nftables table: a set holds values (such as addresses), a map holds key-value pairs. (54)
+- **Sidecar** (mesh): a proxy container added to every Pod that intercepts the Pod's traffic in and out; Istio's original data plane. (61)
 - **SNAT** (source NAT): rewriting the source address of packets. (41)
 - **SNI** (Server Name Indication): the host name a TLS client sends unencrypted in its ClientHello. (44)
 - **Socket**: the kernel's handle for one end of network communication, identified by address and port. (42)
 - **Socket-level load balancing** (socket LB): choosing a Service's backend when a program connects (or sends a UDP datagram), so its packets carry the backend's address from the first one on; Cilium's kube-proxy replacement does this. (54)
+- **SPIFFE** (Secure Production Identity Framework for Everyone): a standard for workload identities; in Istio a SPIFFE ID has the form `spiffe://<trust domain>/ns/<namespace>/sa/<service account>` and is carried in the workload's mTLS certificate. (61)
 - **SRV**: DNS record that names the host and port of a service. (43)
 - **Static IPAM**: the `static` IPAM plugin; with the `ips` capability, each Pod names its own address. (51)
 - **Status code** (HTTP): the three-digit result of a request: 2xx success, 3xx redirect, 4xx client error, 5xx server error. (44)
@@ -281,6 +306,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Subnet**: a range of addresses that share a network part, written as `10.0.4.0/24`. (40)
 - **Subnet mask**: the prefix length written as a dotted-decimal mask (`255.255.255.0` = /24). (40)
 - **Subnetting**: splitting a network into smaller subnets. (40)
+- **Subset** (Istio): a named group of a host's endpoints, selected by Pod labels in a DestinationRule (such as `version: v1`). (61)
 - **Switch**: a device that forwards frames between hosts on one network by MAC address. (39)
 - **SYN / SYN-ACK**: the first two packets of the TCP handshake. (42)
 
@@ -292,12 +318,14 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **TCP** (Transmission Control Protocol): reliable, ordered byte streams over connections. (42)
 - **TCP/IP model**: the internet's four layers: link, internet, transport, application. (38)
 - **Thick plugin** (Multus): Multus as a node daemon plus the small `multus-shim` binary the runtime calls. (51)
+- **Timeout** (request): the longest a proxy waits for a response before giving up and answering `504 Gateway Timeout` itself. (61)
 - **TLS** (Transport Layer Security): encryption, integrity, and authentication on top of TCP. (44)
 - **Top-level domain** (TLD): a label directly under the DNS root, such as `com` or `internal`. (43)
 - **Top-of-rack switch** (ToR): the switch at the top of a server rack, often also the router that the rack's servers peer with. (59)
 - **Topology hints**: `hints.forZones` and `hints.forNodes` on EndpointSlice endpoints, written for `trafficDistribution`; a proxy that honors them prefers nearby endpoints. (55)
 - **Traffic distribution** (`trafficDistribution`): a Service's preference for nearby endpoints: `PreferSameZone` or `PreferSameNode`, falling back to the others. (55)
 - **Traffic policy** (`externalTrafficPolicy`, `internalTrafficPolicy`): `Cluster` (any endpoint) or `Local` (only endpoints on the receiving node; keeps the client's address for external traffic). (55)
+- **Traffic splitting**: sending a set share of requests to each of several backends, by weight. (57)
 - **Transport layer**: the TCP/IP layer that picks the program on a host by port (TCP, UDP). (38)
 - **TTL** (time to live): in IP, a hop counter that each router lowers by one; in DNS, how long an answer may be cached. (41, 43)
 - **Tunnel mode**: a CNI routing mode in which Pod packets between nodes are wrapped in an overlay (VXLAN or Geneve), so the underlay sees only node addresses. (49)
@@ -317,15 +345,22 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Verdict map** (nftables): a map whose values are verdicts such as `goto <chain>`; one lookup sends a packet to the right chain. (54)
 - **Virtual host**: one of several sites served at one address, selected by the Host header or SNI. (44)
 - **Virtual IP** (VIP): an address no interface has, which rules (DNAT) send to real backends; a Kubernetes Service's ClusterIP. (46)
+- **VirtualService** (Istio): how requests for a host are routed: matches, weighted destinations, timeouts, retries, fault injection. (61)
 - **VNI** (VXLAN Network Identifier): the number that identifies one VXLAN overlay. (45)
 - **VXLAN**: an overlay protocol that wraps Ethernet frames in UDP (port 4789). (45)
 
 ## W
 
+- **Waypoint** (Istio ambient): an Envoy proxy for a namespace or service account, deployed as a Gateway of class `istio-waypoint`, that applies layer 7 rules. (61)
 - **Well-known port**: a port below 1024 with an agreed use, such as 22 (SSH), 53 (DNS), 80 (HTTP), 443 (HTTPS). (42)
 - **Whereabouts**: a cluster-wide IPAM plugin that keeps its leases in the Kubernetes API. (51)
+
+## X
+
+- **X-Forwarded-For**: an HTTP header in which proxies record the client's address, because the backend's connection comes from the proxy. (57)
 
 ## Z
 
 - **Zone** (DNS): the part of the name tree one owner is responsible for, served by its authoritative servers. (43)
 - **Zone** (topology): a failure domain, such as one data center of a cloud region; nodes carry it in the label `topology.kubernetes.io/zone`. (55)
+- **ztunnel** (zero-trust tunnel): Istio ambient's per-node proxy (a DaemonSet) that carries every mesh Pod's connections over mTLS in HBONE. (61)

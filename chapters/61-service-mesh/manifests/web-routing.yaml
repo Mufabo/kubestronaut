@@ -1,0 +1,29 @@
+# Chapter 61 walkthrough: two subsets of web by version, 80/20 between them,
+# and a 1-second timeout for every request to web.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: web
+  namespace: demo
+spec:
+  host: web
+  subsets:
+    - name: v1
+      labels: {version: v1}
+    - name: v2
+      labels: {version: v2}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: web
+  namespace: demo
+spec:
+  hosts: [web]
+  http:
+    - timeout: 1s
+      route:
+        - destination: {host: web, subset: v1}
+          weight: 80
+        - destination: {host: web, subset: v2}
+          weight: 20

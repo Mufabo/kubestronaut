@@ -1,0 +1,15 @@
+# Chapter 61 walkthrough: eject an endpoint of flaky for 60 seconds after one
+# 5xx response, but never more than half of them.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: flaky
+  namespace: demo
+spec:
+  host: flaky
+  trafficPolicy:
+    outlierDetection:
+      consecutive5xxErrors: 1
+      interval: 1s
+      baseEjectionTime: 60s
+      maxEjectionPercent: 50

@@ -48,7 +48,7 @@ curriculum's weights: 26, 17, 10, and 7 of its 60 questions.
 
 | Domain | Bullet (verbatim) | Chapter | Lab | Questions | Status |
 | --- | --- | --- | --- | --- | --- |
-| Kubernetes Fundamentals | Kubernetes Core Concepts | 02, 04, 05, 06 | 02/T1-T5, 04/T1-T5, 05/T1-T6, 06/T1-T5; P1 Q15, Q18 | ch02-q01..q05, q08; ch04-q01, q02, q04; ch05-q01..q03; ch06-q01..q05 | drafted |
+| Kubernetes Fundamentals | Kubernetes Core Concepts | 02, 04, 05, 06 | 02/T1-T5, 04/T1-T5, 05/T1-T6, 06/T1-T5; P1 Q15, Q18 | ch01-q10; ch02-q01..q05, q08; ch04-q01, q02, q04; ch05-q01..q03; ch06-q01..q05 | drafted |
 | Kubernetes Fundamentals | Administration | 03, 06, 18, 19, 20 | 03/a, 03/b1, 03/b2p; 06/T2; 18/T1–T5; 19/T1–T5; 20/T1–T4; P1 Q15 | ch02-q10; ch03-q01, q08; ch06-q09; ch18-q10; ch19-q06; ch20-q01 | drafted |
 | Kubernetes Fundamentals | Scheduling | 02, 17 | 02/T4; 17/T1–T5 | ch02-q02, q12; ch17-q01–q07 | drafted |
 | Kubernetes Fundamentals | Containerization | 01, 04 | 04/T1, 04/T5 | ch01-q04..q06; ch04-q01 | drafted |
@@ -58,9 +58,9 @@ curriculum's weights: 26, 17, 10, and 7 of its 60 questions.
 | Container Orchestration | Storage | 13 | 13/T1–T5 | ch13-q01–q03, q05 | drafted |
 | Cloud Native Application Delivery | Application Delivery | 14, 16 | 16/T1–T5 | ch16-q06, q08–q11 | drafted |
 | Cloud Native Application Delivery | Debugging | 04, 15, 26 | 04/T2, 04/T3; 15/T1–T2; 26/T1–T5; P1 Q4 | ch04-q03, q11; ch15-q03; ch26-q01, q07, q10 | drafted |
-| Cloud Native Architecture | Observability | 01, 15, 28 | 15/T4 | ch01-q10; ch15-q05, q06; ch28-q01 | drafted |
-| Cloud Native Architecture | Cloud Native Ecosystem and Principles | 01, 28 | 01 and 28 exploration exercises | ch01-q07..q11, q15; ch28-q01..q08 | drafted |
-| Cloud Native Architecture | Could Native Community and Collaboration | 01, 28 | 01 and 28 exploration exercises | ch01-q02, q03, q12..q14; ch28-q09..q15 | drafted |
+| Cloud Native Architecture | Observability | 01, 15, 28 | 15/T4 | ch15-q05, q06; ch28-q01 | drafted |
+| Cloud Native Architecture | Cloud Native Ecosystem and Principles | 01, 28 | 01 and 28 exploration exercises | ch01-q07..q09, q11, q15; ch28-q01..q08 | drafted |
+| Cloud Native Architecture | Could Native Community and Collaboration | 01, 28 | 01 and 28 exploration exercises | ch01-q01..q03, q12..q14; ch28-q09..q15 | drafted |
 
 ## CKA
 
@@ -300,19 +300,19 @@ tasks are written as `CH/Task N`.
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Optimizing LLM Traffic | 63 | | none | planned |
+| Optimizing LLM Traffic | 63 | | 61 (Istio, waypoints, HTTPRoute weights and timeouts); ch61-q06, ch61-q14 | planned |
 | Implementing Routing to Expose Networks | 59 | 59/Task 1–5; ch59-q01…q13 | 41/Task 1–2, 41/Task 4 (routes, DNAT); 53/Task 6 (LB-IPAM addresses), ch53-q07 | drafted |
 | Configuring Egress Gateways for Cluster Exit Traffic | 60 | 60/Task 1–4; ch60-q01…q11 | 41/Task 3 (masquerade); ch41-q10 | drafted |
-| Implementing Cross Cluster Service Discovery and Load Balancing | 62 | | none | planned |
+| Implementing Cross Cluster Service Discovery and Load Balancing | 62 | | 61 (Istio sidecar and ambient, weighted routing, outlier detection); ch61-q09 | planned |
 
 ### D4: Network Security and Policy (25%)
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
 | Securing Traffic with Network Policies | 64 | | 21, 36 (NetworkPolicy, default deny); 46/Task 4 (a FORWARD filter); ch43-q10, ch47-q06 | foundation |
-| Implementing Node and Pod Level Encryption | 66 | | 36 (Istio mTLS between Pods); 44/Task 2–4 (TLS, mTLS) | foundation |
+| Implementing Node and Pod Level Encryption | 66 | | 36 (Istio mTLS between Pods); 44/Task 2–4 (TLS, mTLS); 61/Task 1, 6 (sidecars and ztunnel with HBONE) | foundation |
 | Managing TLS Certificates for Gateway API | 67 | | 44/Task 2–3 (a CA, SANs); ch44-q05, ch44-q06, ch44-q11 | foundation |
-| Implementing Pod-level Authentication and Authorization | 68 | | 36 (Istio PeerAuthentication); 44/Task 4 (client certificates); ch44-q09 | foundation |
+| Implementing Pod-level Authentication and Authorization | 68 | | 36 (Istio PeerAuthentication); 44/Task 4 (client certificates); ch44-q09; 61 walkthrough (SPIFFE identities in ztunnel's log), ch61-q11 | foundation |
 
 ### D5: Observability (15%)
 
