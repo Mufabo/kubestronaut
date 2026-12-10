@@ -1,0 +1,20 @@
+# Chapter 65: meant to let the monitor in ops call api. It does not: a
+# fromEndpoints selector without a namespace label only matches Pods in the
+# policy's own namespace (shop).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: api-monitor
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels:
+      app: api
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: monitor
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

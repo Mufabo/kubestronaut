@@ -12,6 +12,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## A
 
 - **ACK**: TCP flag that acknowledges received data. Shown as `.` in tcpdump. (42)
+- **Admin tier** (ClusterNetworkPolicy): the tier of ClusterNetworkPolicies evaluated before any NetworkPolicy; its `Accept` and `Deny` are final, and `Pass` hands the connection on to the NetworkPolicies. (65)
 - **Advertise / withdraw** (BGP): announce that a prefix can be reached through you, or take that back. (59)
 - **Agent** (CNI): the plugin's long-running Pod on every node, usually from a DaemonSet; it installs the binary and configuration and maintains the node's routes and rules. (49)
 - **ALPN** (Application-Layer Protocol Negotiation): TLS extension in which client and server agree on HTTP/2 or HTTP/1.1. (44)
@@ -28,6 +29,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## B
 
 - **Base chain** (nftables): a chain attached to a netfilter hook. (46)
+- **Baseline tier** (ClusterNetworkPolicy): the tier of ClusterNetworkPolicies evaluated after the NetworkPolicies, only for connections no NetworkPolicy decided; defaults a namespace can override. (65)
 - **BGP** (Border Gateway Protocol): the internet's routing protocol between autonomous systems, over TCP port 179; also how clusters advertise their addresses to routers. (59)
 - **BGP peer / session**: two BGP routers that exchange routes, over one TCP connection that stays open. (59)
 - **Block** (IPAM): a fixed-size piece of a pool that one node owns, such as a Calico `/26` or a Cilium multi-pool `/28`; nodes claim more blocks as they need them. (50)
@@ -46,7 +48,9 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Chain of trust**: the sequence of certificates from a server's certificate up to a CA the client trusts. (44)
 - **CIDR notation**: an address or subnet with its prefix length, such as `10.0.4.0/24`. (40)
 - **`cilium-dbg`**: the command-line tool inside each Cilium agent Pod; asks that node's agent about its status, endpoints, and drops. (52)
+- **CiliumClusterwideNetworkPolicy**: the cluster-scoped form of a CiliumNetworkPolicy; its selectors match Pods in every namespace unless they name one. (65)
 - **CiliumLoadBalancerIPPool**: the Cilium object that lists the address blocks LB-IPAM hands out to LoadBalancer Services. (53)
+- **CiliumNetworkPolicy**: Cilium's namespaced policy resource; beyond what a NetworkPolicy can say, it has layer 7 (HTTP, DNS) rules, egress by DNS name (`toFQDNs`), entities, and deny rules that win over every allow. (65)
 - **CiliumNode**: Cilium's per-node object, holding the address blocks the operator allocated to the node. (50)
 - **CiliumPodIPPool**: a multi-pool IPAM pool (`cilium.io/v2alpha1`): a list of CIDRs and a block size. (50)
 - **Circuit breaking**: stopping calls to an endpoint or service that is failing or overloaded instead of letting every caller wait on it; in Istio, outlier detection and connection pool limits in a DestinationRule. (61)
@@ -58,6 +62,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **ClusterIP**: a Service's virtual IP from the service CIDR, reachable only inside the cluster; also the default Service type. (53)
 - **ClusterMesh**: Cilium's way of connecting clusters into one flat Pod network: every agent knows every Pod's address, node, and identity, and Services can be global. (62)
 - **ClusterMesh API server**: the Deployment `clustermesh-apiserver` in each ClusterMesh cluster; an etcd holding that cluster's nodes, endpoints, identities, and Services, served to the other clusters with mTLS on port 2379. (62)
+- **ClusterNetworkPolicy**: the cluster-scoped Kubernetes policy API from SIG Network (`policy.networking.k8s.io`), with an `Admin` and a `Baseline` tier around the namespaces' NetworkPolicies and the actions `Accept`, `Deny`, and `Pass`; it replaced AdminNetworkPolicy and BaselineAdminNetworkPolicy. (65)
 - **CNAME**: DNS record that makes one name an alias for another. (43)
 - **CNI** (Container Network Interface): the specification, and the plugins, that connect a Pod's network namespace to the network. (45)
 - **CNI plugin**: an executable in `/opt/cni/bin` that the container runtime runs once per Pod to wire (`ADD`) or unwire (`DEL`) its network namespace; input in environment variables and JSON on stdin, result as JSON on stdout. (48)
@@ -84,6 +89,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **DestinationRule** (Istio): what happens to traffic for a host once it is routed there: subsets, load balancing, connection pool limits, outlier detection. (61)
 - **DNAT** (destination NAT): rewriting the destination address (and port) of packets; port forwarding, Service virtual IPs. (41, 46)
 - **DNS** (Domain Name System): translates names into addresses (and more). (43)
+- **DNS proxy** (Cilium): the DNS forwarder inside the Cilium agent that a policy's `dns` rule sends a Pod's lookups through; it filters names by pattern and records the answers in the FQDN cache. (65)
 - **`dnsPolicy`**: the Pod field that decides what the kubelet writes into the Pod's `/etc/resolv.conf`; `ClusterFirst` by default, while `Default` means the node's resolver. (52)
 - **Domain**: a part of the DNS name tree, such as `lab.internal`. (43)
 - **Dotted-decimal**: writing an IPv4 address as four decimal octets separated by dots. (40)
@@ -106,6 +112,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Endpoint picker (EPP)**: the component that scores an InferencePool's Pods from their metrics and each request, and tells the gateway which Pod should serve it. (63)
 - **Endpoints / EndpointSlice**: the objects that list the ready Pod addresses and ports behind a Service; EndpointSlices are the current form. (53)
 - **`endPort`** (NetworkPolicy): turns a numeric `port` in a policy rule into an inclusive range of ports. (64)
+- **Entity** (Cilium): a group of peers Cilium knows without labels or addresses, such as `host`, `remote-node`, `kube-apiserver`, `cluster`, and `world`. (65)
 - **Envoy**: an open-source layer 7 proxy; Cilium runs it as the DaemonSet `cilium-envoy` for the Gateway API, and Istio uses it for gateways, sidecars, and waypoints. (57)
 - **Ephemeral container**: an extra container that `kubectl debug` adds to a running Pod, in its namespaces, for debugging; it stays until the Pod is deleted. (52)
 - **Ephemeral port**: a random port the kernel picks for the client end of a connection. (42)
@@ -121,6 +128,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Flood**: a switch sending a frame out of every port, for broadcasts and unknown destinations. (39)
 - **Flow** (Hubble): Hubble's record of one packet event: source and destination (with Pod names and labels), ports, TCP flags, and a verdict. (58)
 - **Forwarding**: a host passing on packets not addressed to itself; on Linux, `net.ipv4.ip_forward=1`. (41)
+- **FQDN cache** (Cilium): the agent's record of which addresses each DNS name resolved to in lookups through its DNS proxy; `toFQDNs` rules allow those addresses. (65)
 - **Frame**: the unit of data at the link layer; carries a packet. (38, 39)
 
 ## G
@@ -134,6 +142,8 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Geneve**: an overlay protocol similar to VXLAN, on UDP port 6081. (45)
 - **Global namespace** (Cilium): a namespace whose Pods and Services take part in ClusterMesh; every namespace is global unless annotated `clustermesh.cilium.io/global: "false"`. (62)
 - **Global service** (Cilium): a Service with the same name and namespace in several connected clusters, annotated `service.cilium.io/global: "true"` in each, whose ClusterIP load-balances over the backends of all of them. (62)
+- **GlobalNetworkPolicy** (Calico): Calico's cluster-scoped policy resource, with ordered rules, the actions `Allow`, `Deny`, `Pass`, and `Log`, and a place in a tier; written with `calicoctl`. (65)
+- **GlobalNetworkSet** (Calico): a labelled list of addresses that Calico policy rules can select by label, like Pods. (65)
 - **Graceful termination**: shutting a Pod down without refusing requests: a preStop hook keeps it serving while the endpoint change spreads, inside `terminationGracePeriodSeconds`. (55)
 - **gRPC**: a remote-procedure-call protocol that runs on HTTP/2. (44)
 - **GRPCRoute**: a Route for gRPC, matching services and methods; the gateway speaks HTTP/2 to the backend. (57)
@@ -358,6 +368,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **TCP** (Transmission Control Protocol): reliable, ordered byte streams over connections. (42)
 - **TCP/IP model**: the internet's four layers: link, internet, transport, application. (38)
 - **Thick plugin** (Multus): Multus as a node daemon plus the small `multus-shim` binary the runtime calls. (51)
+- **Tier** (Calico): an ordered group of Calico policies; tiers are evaluated by `order`, a `Pass` rule moves on to the next tier, and traffic no rule in a selecting tier matched gets the tier's `defaultAction`. (65)
 - **Time to first token (TTFT)**: how long a client waits before the first generated token arrives. (63)
 - **Timeout** (request): the longest a proxy waits for a response before giving up and answering `504 Gateway Timeout` itself. (61)
 - **TLS** (Transport Layer Security): encryption, integrity, and authentication on top of TCP. (44)

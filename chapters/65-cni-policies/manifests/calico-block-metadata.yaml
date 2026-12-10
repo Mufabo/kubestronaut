@@ -1,0 +1,16 @@
+# Chapter 65: deny the metadata server to every Pod in shop and ops, then pass
+# everything else on to the next tier. Apply with calicoctl.
+apiVersion: projectcalico.org/v3
+kind: GlobalNetworkPolicy
+metadata:
+  name: block-metadata
+spec:
+  tier: security
+  order: 10
+  namespaceSelector: kubernetes.io/metadata.name in {'shop', 'ops'}
+  types: [Egress]
+  egress:
+    - action: Deny
+      destination:
+        nets: [172.18.65.254/32]
+    - action: Pass

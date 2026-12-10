@@ -1,0 +1,11 @@
+# Chapter 65: the partners' addresses, as a labelled set. Apply with calicoctl.
+apiVersion: projectcalico.org/v3
+kind: GlobalNetworkSet
+metadata:
+  name: partners
+  labels:
+    role: partners
+spec:
+  nets:
+    - 172.18.65.10/32
+    - 172.18.65.30/32

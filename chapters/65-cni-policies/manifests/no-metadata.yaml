@@ -1,0 +1,15 @@
+# Chapter 65: no Pod in any namespace may reach the metadata server.
+apiVersion: policy.networking.k8s.io/v1alpha2
+kind: ClusterNetworkPolicy
+metadata:
+  name: no-metadata
+spec:
+  tier: Admin
+  priority: 5
+  subject:
+    namespaces: {}
+  egress:
+    - name: deny-metadata
+      action: Deny
+      to:
+        - networks: ["172.18.65.254/32"]

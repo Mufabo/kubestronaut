@@ -1,0 +1,7 @@
+# Chapter 65: a Calico tier evaluated before every other (order 100).
+apiVersion: projectcalico.org/v3
+kind: Tier
+metadata:
+  name: security
+spec:
+  order: 100

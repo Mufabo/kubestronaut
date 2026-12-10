@@ -1,0 +1,17 @@
+# Chapter 65: no Pod in shop or ops may reach the metadata server, whatever
+# else allows it. The deny does not isolate those Pods for anything else.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: block-metadata
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: In
+        values: [shop, ops]
+  enableDefaultDeny:
+    egress: false
+  egressDeny:
+    - toCIDR:
+        - 172.18.65.254/32

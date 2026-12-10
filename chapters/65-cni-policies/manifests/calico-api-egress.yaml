@@ -1,0 +1,23 @@
+# Chapter 65: api may send DNS to CoreDNS and TCP 8080 to the partners' set,
+# and nothing else. Apply with calicoctl.
+apiVersion: projectcalico.org/v3
+kind: GlobalNetworkPolicy
+metadata:
+  name: api-egress
+spec:
+  order: 100
+  selector: app == 'api'
+  namespaceSelector: kubernetes.io/metadata.name == 'shop'
+  types: [Egress]
+  egress:
+    - action: Allow
+      protocol: UDP
+      destination:
+        namespaceSelector: kubernetes.io/metadata.name == 'kube-system'
+        selector: k8s-app == 'kube-dns'
+        ports: [53]
+    - action: Allow
+      protocol: TCP
+      destination:
+        selector: role == 'partners'
+        ports: [8080]

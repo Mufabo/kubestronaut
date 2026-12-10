@@ -1,0 +1,80 @@
+# Chapter 65 walkthrough: the shop (web calls api) and an ops namespace.
+# api serves HTTP on port 8080 (agnhost netexec); every Pod has a netshoot
+# container named shell to test from.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: shell
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      containers:
+        - name: api
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /hostname, port: http}
+        - name: shell
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: shop
+spec:
+  selector: {app: api}
+  ports:
+    - {port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+  namespace: ops
+spec:
+  selector:
+    matchLabels: {app: monitor}
+  template:
+    metadata:
+      labels: {app: monitor}
+    spec:
+      containers:
+        - name: shell
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]

@@ -1,0 +1,14 @@
+# Chapter 65: the monitor may reach everything, in the cluster and outside it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: monitor-egress
+  namespace: ops
+spec:
+  endpointSelector:
+    matchLabels:
+      app: monitor
+  egress:
+    - toEntities:
+        - world
+        - cluster

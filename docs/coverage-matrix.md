@@ -309,7 +309,7 @@ tasks are written as `CH/Task N`.
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Securing Traffic with Network Policies | 64 | 64/Task 1–5; ch64-q01…q14 | 21, 36 (NetworkPolicy, default deny); 46/Task 4 (a FORWARD filter); 58 (Hubble drops); ch43-q10, ch47-q06 | drafted |
+| Securing Traffic with Network Policies | 64, 65 | 64/Task 1–5; 65/Task 1–5; ch64-q01…q14; ch65-q01…q14 | 21, 36 (NetworkPolicy, default deny); 46/Task 4 (a FORWARD filter); 58 (Hubble drops); ch43-q10, ch47-q06 | drafted |
 | Implementing Node and Pod Level Encryption | 66 | | 36 (Istio mTLS between Pods); 44/Task 2–4 (TLS, mTLS); 61/Task 1, 6 (sidecars and ztunnel with HBONE) | foundation |
 | Managing TLS Certificates for Gateway API | 67 | | 44/Task 2–3 (a CA, SANs); ch44-q05, ch44-q06, ch44-q11 | foundation |
 | Implementing Pod-level Authentication and Authorization | 68 | | 36 (Istio PeerAuthentication); 44/Task 4 (client certificates); ch44-q09; 61 walkthrough (SPIFFE identities in ztunnel's log), ch61-q11 | foundation |

@@ -1,0 +1,17 @@
+# Chapter 65: api may call the Kubernetes API server.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: api-apiserver
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels:
+      app: api
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

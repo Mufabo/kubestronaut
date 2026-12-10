@@ -189,7 +189,7 @@ The standard API stops at addresses, ports, and labels. It has:
 - No encryption: a policy decides whether a packet is delivered, not how (Chapter 66).
 
 Chapter 65 covers the policies that fill these gaps: `CiliumNetworkPolicy`,
-Calico's `GlobalNetworkPolicy`, and the Kubernetes `AdminNetworkPolicy`.
+Calico's `GlobalNetworkPolicy`, and the Kubernetes `ClusterNetworkPolicy`.
 
 ## Guided walkthrough
 

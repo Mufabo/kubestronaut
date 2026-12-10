@@ -1,0 +1,234 @@
+- id: ch65-q01
+  type: mcq
+  exams: [CKNE]
+  question: "A CiliumNetworkPolicy in namespace `shop` selects `app: api` and has one ingress rule: `fromEndpoints: [{matchLabels: {app: monitor}}]`. A Pod labelled `app: monitor` in namespace `ops` calls api. What happens?"
+  choices:
+    - "It is allowed: the selector matches the label in every namespace"
+    - "It is dropped: without a namespace label, the selector only matches Pods in `shop`"
+    - "It is allowed, because CiliumNetworkPolicies ignore namespaces"
+    - "The policy is rejected as invalid"
+  answer: B
+  explanation: "Like a NetworkPolicy's podSelector, an endpoint selector in a namespaced CiliumNetworkPolicy is limited to the policy's own namespace. Adding `k8s:io.kubernetes.pod.namespace: ops` to the selector names the other namespace."
+
+- id: ch65-q02
+  type: mcq
+  exams: [CKNE]
+  question: "web calls api and gets `403` with the body `Access denied`. api's only policy is a CiliumNetworkPolicy with HTTP rules on port 8080. Where did the 403 come from?"
+  choices:
+    - "From api, which checked the request itself"
+    - "From CoreDNS, which refused the name"
+    - "From Envoy on the node, which refused a request no HTTP rule matched; api never saw it"
+    - "From kube-proxy, because the Service port is wrong"
+  answer: C
+  explanation: "A port with HTTP rules sends connections through Cilium's Envoy proxy. Envoy forwards matching requests and answers the others with 403 itself. Hubble records them as http-request DROPPED."
+
+- id: ch65-q03
+  type: mcq
+  exams: [CKNE]
+  question: "An HTTP rule allows `method: GET`, `path: /echo`. Which request is refused?"
+  choices:
+    - "`GET /echo?msg=hi`"
+    - "`GET /echo`"
+    - "Neither: the query string is ignored"
+    - "Both: GET rules need a host"
+  answer: A
+  explanation: "Method and path are regular expressions that must match the whole value, and the path includes the query string. `path: '/echo(\\?.*)?'` allows `/echo` with or without one."
+
+- id: ch65-q04
+  type: mcq
+  exams: [CKNE]
+  question: "A policy lets `reports` send UDP and TCP 53 to CoreDNS and has a `toFQDNs` rule for `files.partner.example` on port 8080. `dig` from reports resolves the name, but `curl` to it times out. What is missing?"
+  choices:
+    - "A Service for files.partner.example"
+    - "An ingress rule on the file server"
+    - "A toCIDR rule for CoreDNS"
+    - "A `rules: dns` section on the rule to CoreDNS, so the lookups go through the DNS proxy"
+  answer: D
+  explanation: "Cilium learns which addresses a name resolved to only from lookups that pass its DNS proxy, and only a dns rule sends them there. Without it the query reaches CoreDNS directly, the toFQDNs selector stays empty, and the connection is dropped. It may work by accident while another Pod's proxied lookup of the same name is cached on that node."
+
+- id: ch65-q05
+  type: mcq
+  exams: [CKNE]
+  question: "api's DNS rule has `matchPattern: \"*.partner.example\"`. What does a lookup of `kubernetes.default.svc.cluster.local` from api get?"
+  choices:
+    - "The Service's ClusterIP"
+    - "`REFUSED` from Cilium's DNS proxy"
+    - "A timeout"
+    - "`NXDOMAIN` from CoreDNS"
+  answer: B
+  explanation: "The proxy forwards only names that match the rule's patterns and answers the others with REFUSED, which Hubble records as dns-request proxy DROPPED. `matchPattern: \"*\"` allows every name."
+
+- id: ch65-q06
+  type: mcq
+  exams: [CKNE]
+  question: "On Cilium, which egress rule lets a Pod reach the Kubernetes API server?"
+  choices:
+    - "`toEntities: [kube-apiserver]` with port 6443"
+    - "`toCIDR` with the control plane node's address and port 6443"
+    - "`toEndpoints` with `k8s:component: kube-apiserver`"
+    - "`toFQDNs` with `matchName: kubernetes.default.svc`"
+  answer: A
+  explanation: "Cilium knows the API server as the entity kube-apiserver, not as an address outside the cluster, so CIDR rules do not match it. The kubernetes Service's port 443 is translated to 6443 before the policy decides."
+
+- id: ch65-q07
+  type: mcq
+  exams: [CKNE]
+  question: "A CiliumClusterwideNetworkPolicy selects every Pod in `shop` and has only an `egressDeny` rule for 172.18.65.254/32, with no `enableDefaultDeny` field. No other policy selects these Pods. What can they still reach?"
+  choices:
+    - "Everything except 172.18.65.254"
+    - "Only Pods in their own namespace"
+    - "Nothing: the policy isolates them for egress, and it allows nothing"
+    - "Everything: a deny-only policy has no effect"
+  answer: C
+  explanation: "Any policy with egress rules, deny rules included, isolates its Pods for egress. `enableDefaultDeny: {egress: false}` makes the policy add only its deny, so everything else stays as it was."
+
+- id: ch65-q08
+  type: mcq
+  exams: [CKNE]
+  question: "monitor's CiliumNetworkPolicy allows egress to `world`. A clusterwide policy denies egress to 172.18.65.254 for the same Pod. What happens to monitor's connection to 172.18.65.254?"
+  choices:
+    - "Allowed: the namespaced policy is more specific"
+    - "Allowed, because the allow was created first"
+    - "It depends on the policies' names"
+    - "Denied: a deny rule wins over every allow"
+  answer: D
+  explanation: "Cilium has no priorities between policies: deny rules always take precedence over allow rules, wherever they come from. Hubble records the drop as Policy denied by denylist."
+
+- id: ch65-q09
+  type: mcq
+  exams: [CKNE]
+  question: "A Calico GlobalNetworkPolicy in tier `security` (order 100) selects the Pods in `shop` for egress. Its only rule denies 172.18.65.254/32. A NetworkPolicy in `shop` allows egress to the partner. Does a shop Pod reach the partner?"
+  choices:
+    - "No: no rule in `security` matched, so the tier's default action denies it before the default tier is reached"
+    - "Yes: the NetworkPolicy allows it"
+    - "Yes: Calico ignores tiers for NetworkPolicies"
+    - "Only if the GlobalNetworkPolicy's order is above 1000"
+  answer: A
+  explanation: "When policies in a tier select a Pod and none of their rules matches, the tier's defaultAction (Deny) applies. A final `action: Pass` rule hands the rest of the traffic to the next tier, where the NetworkPolicy is."
+
+- id: ch65-q10
+  type: mcq
+  exams: [CKNE]
+  question: "A ClusterNetworkPolicy in the `Admin` tier denies ingress from namespace `ops` to namespace `shop`. A NetworkPolicy in `shop` allows ingress from `ops`. Can Pods in `ops` connect to `shop`?"
+  choices:
+    - "Yes: the namespace's own policy wins"
+    - "Yes, if the NetworkPolicy was created after the ClusterNetworkPolicy"
+    - "No: an Admin-tier Deny is final, before NetworkPolicies are consulted"
+    - "No, but only for Pods without labels"
+  answer: C
+  explanation: "The Admin tier is evaluated first, and its Accept or Deny ends the evaluation. Only Pass, or no matching rule, lets the NetworkPolicies decide."
+
+- id: ch65-q11
+  type: mcq
+  exams: [CKNE]
+  question: "A `Baseline` ClusterNetworkPolicy denies all ingress to `shop`. A NetworkPolicy in `shop` allows web to call api. Does web reach api?"
+  choices:
+    - "No: Baseline denies are final"
+    - "Yes: the NetworkPolicy decides first, and the Baseline tier only applies when no NetworkPolicy did"
+    - "No, unless the Baseline policy has a higher priority number"
+    - "Yes, but only on port 80"
+  answer: B
+  explanation: "Baseline rules are defaults that a namespace can override. A NetworkPolicy that selects the Pod decides the connection (allow or deny), so the baseline is never consulted for it."
+
+- id: ch65-q12
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `pay`, Pods labelled `app: checkout` may call the Pods labelled `app: payments` on port 8080 only with `POST /charge`. Nothing else may reach the payments Pods. Write the policy and show both outcomes."
+  solution: |
+    ```bash
+    kubectl -n pay apply -f - <<'EOF'
+    apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: payments-http
+    spec:
+      endpointSelector:
+        matchLabels:
+          app: payments
+      ingress:
+        - fromEndpoints:
+            - matchLabels:
+                app: checkout
+          toPorts:
+            - ports:
+                - port: "8080"
+                  protocol: TCP
+              rules:
+                http:
+                  - method: POST
+                    path: /charge
+    EOF
+    kubectl -n pay exec deploy/checkout -- curl -s -o /dev/null -w '%{http_code}\n' -X POST http://payments/charge
+    kubectl -n pay exec deploy/checkout -- curl -s -o /dev/null -w '%{http_code}\n' http://payments/charge
+    ```
+
+    The first request is forwarded; the GET gets 403 from Envoy. Pods other than checkout get no answer at all, because no rule names them.
+
+- id: ch65-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Pods labelled `app: payments` in `pay` must reach `api.bank.example` on TCP 443 by name, resolve names through CoreDNS, and reach nothing else. Write the policy, and show what Cilium learned."
+  solution: |
+    ```bash
+    kubectl -n pay apply -f - <<'EOF'
+    apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: payments-bank
+    spec:
+      endpointSelector:
+        matchLabels:
+          app: payments
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: kube-system
+                k8s:k8s-app: kube-dns
+          toPorts:
+            - ports:
+                - port: "53"
+                  protocol: ANY
+              rules:
+                dns:
+                  - matchPattern: "*"
+        - toFQDNs:
+            - matchName: api.bank.example
+          toPorts:
+            - ports:
+                - port: "443"
+                  protocol: TCP
+    EOF
+    kubectl -n pay exec deploy/payments -- curl -s -m 3 -o /dev/null -w '%{http_code}\n' https://api.bank.example/
+    node=$(kubectl -n pay get pod -l app=payments -o jsonpath='{.items[0].spec.nodeName}')
+    agent=$(kubectl -n kube-system get pod -l k8s-app=cilium --field-selector spec.nodeName=$node -o name)
+    kubectl -n kube-system exec $agent -c cilium-agent -- cilium-dbg fqdn cache list
+    ```
+
+    The dns rule sends the lookups through the DNS proxy, which records the bank's addresses in the FQDN cache for the toFQDNs rule.
+
+- id: ch65-q14
+  type: task
+  exams: [CKNE]
+  prompt: "On a cluster whose CNI implements ClusterNetworkPolicy, make sure no Pod in any namespace can reach 169.254.169.254, whatever the namespaces' own policies say, without changing anything else."
+  solution: |
+    ```bash
+    kubectl apply -f - <<'EOF'
+    apiVersion: policy.networking.k8s.io/v1alpha2
+    kind: ClusterNetworkPolicy
+    metadata:
+      name: no-metadata
+    spec:
+      tier: Admin
+      priority: 5
+      subject:
+        namespaces: {}
+      egress:
+        - name: deny-metadata
+          action: Deny
+          to:
+            - networks: ["169.254.169.254/32"]
+    EOF
+    kubectl get clusternetworkpolicies
+    ```
+
+    The Admin tier is evaluated before NetworkPolicies, so no namespace can allow it back. A ClusterNetworkPolicy does not isolate Pods: connections no tier decides stay allowed. On Cilium, the same guard rail is a CiliumClusterwideNetworkPolicy with egressDeny and `enableDefaultDeny: {egress: false}`.

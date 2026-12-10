@@ -1,0 +1,27 @@
+# Chapter 65: meant to let the monitor download from files.partner.example.
+# It does not: the DNS rule has no dns section, so the lookups bypass the DNS
+# proxy and Cilium never learns the name's address.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: monitor-files
+  namespace: ops
+spec:
+  endpointSelector:
+    matchLabels:
+      app: monitor
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toFQDNs:
+        - matchName: files.partner.example
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
