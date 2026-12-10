@@ -41,6 +41,7 @@ it asks for is right.
 | [`cks`](cks/cks.md) | The full CKS: every domain, weighted as in the curriculum, on the Tier 2 VMs | 15 | 120 min | 67% |
 | [`part6`](part6/part6.md) | Part VI (Chapters 48 to 52), CKNE Core Infrastructure and CNI; builds its own cluster | 8 | 60 min | 67% |
 | [`part7`](part7/part7.md) | Part VII (Chapters 53 to 58), CKNE Service Networking and DNS, on the `cilium-kpr` profile | 8 | 60 min | 67% |
+| [`part8`](part8/part8.md) | Part VIII (Chapters 59 to 63, without 62), CKNE Advanced Traffic Management, on the `cilium-kpr` profile with Istio | 8 | 60 min | 67% |
 
 ```bash
 make cluster                       # once

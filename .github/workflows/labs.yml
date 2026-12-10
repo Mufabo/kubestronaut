@@ -120,6 +120,15 @@ jobs:
           tar -xzf cilium.tar.gz cilium
           sudo install -m 0755 cilium /usr/local/bin/cilium
           cilium version --client
+      - name: Install the pinned istioctl (the Part VIII simulator part8)
+        run: |
+          set -a; source versions.env; set +a
+          tarball="istioctl-${ISTIO_VERSION}-linux-amd64.tar.gz"
+          curl -fsSLO "https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/${tarball}"
+          echo "${ISTIO_SHA256}  ${tarball}" | sha256sum -c -
+          tar -xzf "${tarball}"
+          sudo install -m 0755 istioctl /usr/local/bin/istioctl
+          istioctl version --remote=false
       - name: Raise the inotify limits kind needs when clusters are rebuilt
         run: sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
       - run: make test-tier1 PROFILES="nocni cilium cilium-kpr multi"

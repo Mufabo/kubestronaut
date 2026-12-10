@@ -242,7 +242,7 @@ The CKNE assumes networking knowledge that the rest of the book does not teach. 
 | 61 | Service mesh traffic management: Envoy, Istio sidecar vs ambient (ztunnel, waypoints), retries, timeouts, circuit breaking, weighted routing (drafted; Istio installed and removed by the lab on `calico`, with no `istio` profile) | N | 1 `calico` + Istio |
 | 62 | Cross-cluster service discovery and load balancing: Cilium ClusterMesh, global and shared services, service affinity, the Multi-Cluster Services API, Istio multicluster (drafted; Istio multicluster as concept only) | N | 1 `multi` |
 | 63 | Optimizing LLM traffic: why inference traffic is different (long requests, streaming, token cost, KV-cache), Gateway API Inference Extension (`InferencePool`, endpoint picker), model-aware routing, rate limiting, using simulated model servers (no GPU) (drafted; Istio installed and removed by the lab on `calico`, the llm-d endpoint picker and simulator; body-based routing, rate limits, and priorities as concepts only) | N | 1 `calico` + Istio |
-| P8 | Part VIII simulator (`mock-exams/part8`) | N | 1 |
+| P8 | Part VIII simulator (`mock-exams/part8`, 8 questions, 60 min; Chapter 62 left out, it needs two clusters; the setup installs and removes Istio with the Inference Extension) (drafted) | N | 1 `cilium-kpr` + FRR + Istio |
 
 ### Part IX: Network Security and Policy (25%)
 
@@ -352,7 +352,7 @@ Estimates assume one author working part-time; adjust for your pace and any co-a
 - [x] The Part VI simulator (`part6`, 2026-11-21)
 - [x] Chapters 54 to 58 and the Part VII simulator (`part7`, 2026-11-28)
 - [x] The `cilium-kpr` profile (2026-11-21; in CI's network job, which builds it once a chapter uses it)
-- [ ] `istio` and `multi` profiles stable in CI; Chapters 61 to 68; `part8`, `part9` (Chapters 59 and 60 drafted 2026-11-28, on `cilium-kpr`; Chapter 61 drafted 2026-11-28, on `calico` with Istio installed by its lab; the `multi` profile and Chapter 62 done 2026-12-10; Chapter 63 drafted 2026-12-10, on `calico` with Istio installed by its lab)
+- [ ] `istio` and `multi` profiles stable in CI; Chapters 61 to 68; `part8`, `part9` (Chapters 59 and 60 drafted 2026-11-28, on `cilium-kpr`; Chapter 61 drafted 2026-11-28, on `calico` with Istio installed by its lab; the `multi` profile and Chapter 62 done 2026-12-10; Chapter 63 drafted 2026-12-10, on `calico` with Istio installed by its lab; `part8` drafted 2026-12-10, on `cilium-kpr` with Istio installed by its setup)
 - [ ] Chapters 69 to 71; `part10`; full simulators `ckne` and `ckne2`
 - [ ] Part V read by a beginner with no networking background
 - **Exit criterion:** every CKNE competency in the coverage matrix is mapped and tested in CI, the heavy profiles run in 8 GB, and a beta reader finishes a full CKNE simulator within 120 minutes above the pass mark after studying the book.
@@ -396,4 +396,4 @@ Estimates assume one author working part-time; adjust for your pace and any co-a
 4. ~~Finish Part IV~~ Done 2026-11-13 (29, 30, and 33 drafted 2026-10-24; 32 on 2026-11-09; 35 on 2026-11-13). The "Minimize base image footprint" gap was closed in 34 on 2026-11-14.
 5. Backlog (2026-11-14): build the Tier 3 devcontainer, so readers without the hardware for Tier 2 have a path. Deferred until outside readers ask for it.
 6. Find the first outside reader, starting with the pilot chapter (04).
-7. CKNE (merged 2026-11-20): Chapters 49 and 50 drafted 2026-11-20/21; Chapters 51 and 52 drafted 2026-11-21; Part VI and its simulator `part6` done 2026-11-21; the `cilium-kpr` profile done 2026-11-21; Chapters 54 to 58 and the Part VII simulator `part7` drafted 2026-11-28; Chapters 59 and 60 drafted 2026-11-28 (BGP folded into `cilium-kpr`); Chapter 61 drafted 2026-11-28 (Istio installed by the lab on `calico`); the `multi` profile and Chapter 62 drafted 2026-12-10; Chapter 63 drafted 2026-12-10 (Istio installed by the lab on `calico`); next the Part VIII simulator `part8`; find a beginner reader for Part V.
+7. CKNE (merged 2026-11-20): Chapters 49 and 50 drafted 2026-11-20/21; Chapters 51 and 52 drafted 2026-11-21; Part VI and its simulator `part6` done 2026-11-21; the `cilium-kpr` profile done 2026-11-21; Chapters 54 to 58 and the Part VII simulator `part7` drafted 2026-11-28; Chapters 59 and 60 drafted 2026-11-28 (BGP folded into `cilium-kpr`); Chapter 61 drafted 2026-11-28 (Istio installed by the lab on `calico`); the `multi` profile and Chapter 62 drafted 2026-12-10; Chapter 63 drafted 2026-12-10 (Istio installed by the lab on `calico`); the Part VIII simulator `part8` drafted 2026-12-10 (on `cilium-kpr`, Istio installed by its setup, Chapter 62 left out); next Part IX (Chapters 64 to 68); find a beginner reader for Part V.
