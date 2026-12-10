@@ -1,0 +1,14 @@
+# Tier 1 `multi` profile, cluster 2 of 2 (CLUSTER2_NAME, kbook2): 1 control plane
+# + 1 worker, no default CNI, and no kube-proxy. tools/cluster.sh creates it
+# after cluster 1, on the same Docker network (kind), so the nodes of both
+# clusters reach each other directly.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true
+  kubeProxyMode: "none"
+  podSubnet: 10.245.0.0/16
+  serviceSubnet: 10.97.0.0/16
+nodes:
+  - role: control-plane
+  - role: worker

@@ -26,6 +26,8 @@ LAB_TIER=1          # 1 = kind, 2 = multi-VM kubeadm
 # LAB_SNAPSHOT_NS_b1="ns1 ns2"   # ...or per part (this wins over LAB_SNAPSHOT_NS)
 # LAB_SNAPSHOT_ha=ha-prereqs      # Tier 2: a part that starts from another VM snapshot (tested one part at a time)
 # LAB_EXTRA_CONTEXTS="ch03-a"    # contexts the READER creates and may be sitting on (see below)
+# LAB_EXTRA_CLUSTERS=kbook2       # `multi` profile: cluster names whose marker require_lab_cluster also accepts
+# LAB_SNAPSHOT_CONTEXTS=kind-kbook2  # `multi` profile: also snapshot LAB_SNAPSHOT_NS in these contexts
 ```
 
 ## Rules
@@ -278,8 +280,15 @@ until `install.sh` finishes).
   with the chapter prefix (`ch53-outside`) and removed by setup and teardown.
 - `make test` switches the cluster to the lab's profile first, so labs can be
   tested in any order. CI runs the `calico` labs in one job and the netlab and
-  other profiles in another (`make test-tier1 PROFILES="nocni cilium cilium-kpr"`); a new
+  other profiles in another (`make test-tier1 PROFILES="nocni cilium cilium-kpr multi"`); a new
   profile must be added to that job.
+- The `multi` profile is two clusters, `kbook` and `kbook2` (`CLUSTER2_NAME`).
+  Its labs pass `--context` to every `kubectl` call (Chapter 62's `k1`/`k2`
+  helpers), call `require_cluster2` after `require_lab_cluster`, list
+  `kind-kbook2` in `LAB_EXTRA_CONTEXTS` and `kbook2` in `LAB_EXTRA_CLUSTERS` so
+  the reader may sit on either context, and list it in
+  `LAB_SNAPSHOT_CONTEXTS` so the read-only check covers both clusters. The
+  sentinel lives in the first cluster.
 
 ### How a Tier 0 lab works
 

@@ -110,7 +110,17 @@ jobs:
           tar -xzf helm.tar.gz linux-amd64/helm
           sudo mv linux-amd64/helm /usr/local/bin/helm
           helm version --short
+      - name: Install the pinned cilium CLI (Chapter 62 connects its clusters with it)
+        run: |
+          set -a; source versions.env; set +a
+          base="https://github.com/cilium/cilium-cli/releases/download/${CILIUM_CLI_VERSION}"
+          curl -fsSLo cilium.tar.gz "${base}/cilium-linux-amd64.tar.gz"
+          curl -fsSLo cilium.tar.gz.sha256sum "${base}/cilium-linux-amd64.tar.gz.sha256sum"
+          echo "$(cut -d' ' -f1 cilium.tar.gz.sha256sum)  cilium.tar.gz" | sha256sum -c -
+          tar -xzf cilium.tar.gz cilium
+          sudo install -m 0755 cilium /usr/local/bin/cilium
+          cilium version --client
       - name: Raise the inotify limits kind needs when clusters are rebuilt
         run: sudo sysctl fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288
-      - run: make test-tier1 PROFILES="nocni cilium cilium-kpr"
-      - run: make test-mocks PROFILES="nocni cilium cilium-kpr"
+      - run: make test-tier1 PROFILES="nocni cilium cilium-kpr multi"
+      - run: make test-mocks PROFILES="nocni cilium cilium-kpr multi"

@@ -51,8 +51,12 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Circuit breaking**: stopping calls to an endpoint or service that is failing or overloaded instead of letting every caller wait on it; in Istio, outlier detection and connection pool limits in a DestinationRule. (61)
 - **ClientHello**: the first TLS handshake message; carries SNI and ALPN in the clear. (44)
 - **Cluster CIDR**: the address range for all Pods of a cluster (`--cluster-cidr`, kind's `podSubnet`), from which each node's `podCIDR` is carved. (48)
+- **Cluster ID** (Cilium): a number from 1 to 255, unique in a ClusterMesh, that Cilium puts into every security identity so identities from different clusters never collide. (62)
+- **Cluster set**: in the Multi-Cluster Services API, a group of clusters with namespace sameness that share Services. (62)
 - **Cluster-pool IPAM**: Cilium's default IPAM mode; its operator hands each node a range from Cilium's own pool (`10.0.0.0/8` by default), ignoring the node's `podCIDR`. (49)
 - **ClusterIP**: a Service's virtual IP from the service CIDR, reachable only inside the cluster; also the default Service type. (53)
+- **ClusterMesh**: Cilium's way of connecting clusters into one flat Pod network: every agent knows every Pod's address, node, and identity, and Services can be global. (62)
+- **ClusterMesh API server**: the Deployment `clustermesh-apiserver` in each ClusterMesh cluster; an etcd holding that cluster's nodes, endpoints, identities, and Services, served to the other clusters with mTLS on port 2379. (62)
 - **CNAME**: DNS record that makes one name an alias for another. (43)
 - **CNI** (Container Network Interface): the specification, and the plugins, that connect a Pod's network namespace to the network. (45)
 - **CNI plugin**: an executable in `/opt/cni/bin` that the container runtime runs once per Pod to wire (`ADD`) or unwire (`DEL`) its network namespace; input in environment variables and JSON on stdin, result as JSON on stdout. (48)
@@ -87,6 +91,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## E
 
+- **East-west gateway** (Istio): a gateway at the edge of a network that accepts the mesh's mTLS traffic from other networks and forwards it to local endpoints. (62)
 - **eBGP / iBGP**: BGP between different autonomous systems, and inside one. (59)
 - **eBPF**: small programs loaded into the Linux kernel and attached to interfaces or other hooks; Cilium's data plane. (49)
 - **ECMP** (equal-cost multipath): several equally good next hops for one prefix, used together; a router spreads connections over them. (59)
@@ -121,6 +126,8 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Gateway API**: Kubernetes' CRDs for routing traffic into (and inside) a cluster: GatewayClass, Gateway, and Routes; the successor of Ingress. (57)
 - **GatewayClass**: a kind of gateway, and the controller that implements it (`cilium`, `istio`, ...). (57)
 - **Geneve**: an overlay protocol similar to VXLAN, on UDP port 6081. (45)
+- **Global namespace** (Cilium): a namespace whose Pods and Services take part in ClusterMesh; every namespace is global unless annotated `clustermesh.cilium.io/global: "false"`. (62)
+- **Global service** (Cilium): a Service with the same name and namespace in several connected clusters, annotated `service.cilium.io/global: "true"` in each, whose ClusterIP load-balances over the backends of all of them. (62)
 - **Graceful termination**: shutting a Pod down without refusing requests: a preStop hook keeps it serving while the endpoint change spreads, inside `terminationGracePeriodSeconds`. (55)
 - **gRPC**: a remote-procedure-call protocol that runs on HTTP/2. (44)
 - **GRPCRoute**: a Route for gRPC, matching services and methods; the gateway speaks HTTP/2 to the backend. (57)
@@ -172,6 +179,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **`kubectl debug node/<node>`**: starts a Pod in a node's network namespace with an image of your choice (for example netshoot), for node-level troubleshooting. (48)
 - **Kubernetes host-scope IPAM**: Cilium's `ipam.mode=kubernetes`; Pod addresses come from each node's `podCIDR`. (49)
 - **Kubernetes network model**: every Pod has its own IP; every Pod reaches every other Pod by that IP without NAT; node agents reach the Pods on their node. (48)
+- **KVStoreMesh**: the part of Cilium's ClusterMesh API server that reads the remote clusters' state and caches it locally, where the agents read it. (62)
 
 ## L
 
@@ -200,13 +208,17 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **MSS** (maximum segment size): the largest payload one TCP segment carries, announced in the handshake; the MTU minus 40 bytes for IPv4. (49)
 - **MTU** (maximum transmission unit): the largest packet an interface sends or accepts in one frame; 1500 on standard Ethernet. (39)
 - **mTLS** (mutual TLS): TLS in which the client also presents a certificate. (44)
+- **Multi-cluster networking**: letting clients in one cluster reach services in another by a stable name, with load spread or failed over between the clusters. (62)
+- **Multi-Cluster Services API** (MCS API): the Kubernetes SIG Multicluster API (`multicluster.x-k8s.io`) for sharing Services across a cluster set, with ServiceExport and ServiceImport. (62)
 - **Multi-pool IPAM**: Cilium's `ipam.mode=multi-pool`; several pools, chosen per namespace or Pod with the annotation `ipam.cilium.io/ip-pool`, handed out to nodes in blocks on demand. (50)
+- **Multi-primary** (Istio): a multi-cluster mesh in which every cluster runs its own `istiod`, which also watches the other clusters' API servers. (62)
 - **Multus**: a CNI meta-plugin that gives Pods secondary interfaces: it calls the cluster network, then one delegate per requested network. (51)
 
 ## N
 
 - **Named port**: a container port with a name, which a Service's `targetPort` can refer to instead of a number. (53)
 - **Namespace** (Linux): a kernel feature that gives processes a private view of one resource; the network namespace isolates interfaces, addresses, routes, and rules. (37, 45)
+- **Namespace sameness**: the rule that a namespace of the same name means the same thing in every cluster of a set, so same-named Services in it are one service. (62)
 - **NAT** (network address translation): rewriting addresses in packets as they pass a router. (41)
 - **Native routing**: Pod packets travel between nodes unchanged, using routes to each node's Pod subnet. (45)
 - **`ndots`**: the resolver option that sets how many dots a name needs before it is tried as-is first; `ndots:5` in Pods. (43)
@@ -288,8 +300,11 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Server block** (CoreDNS): one part of a Corefile: the zones it serves and a port (`.:53`), and the plugins that answer them. (56)
 - **SERVFAIL**: DNS status meaning the server could not get an answer. (43)
 - **Service**: a Kubernetes object that gives a set of Pods, chosen by label selector, one stable virtual address and DNS name, and spreads connections across them. (53)
+- **Service affinity** (Cilium): the annotation `service.cilium.io/affinity` (`local`, `remote`, or `none`) that makes a global service prefer one cluster's backends and fail over to the others. (62)
 - **Service CIDR**: the address range ClusterIPs come from (`10.96.0.0/16` in the lab cluster). (53)
 - **Service mesh**: proxies in the path of every request between workloads, configured by a control plane, that add retries, timeouts, traffic splitting, mTLS, and telemetry without changing the applications. (61)
+- **ServiceExport**: a Multi-Cluster Services API resource, named like a Service and in its namespace, that shares the Service with the cluster set. (62)
+- **ServiceImport**: a Multi-Cluster Services API resource that the implementation creates in every cluster of the set that has the namespace, with the merged ports and backends of an exported Service; reached as `<service>.<namespace>.svc.clusterset.local`. (62)
 - **Session affinity** (`sessionAffinity: ClientIP`): sending every connection from one client address to the same endpoint. (53)
 - **Set / map** (nftables): a lookup table kept inside an nftables table: a set holds values (such as addresses), a map holds key-value pairs. (54)
 - **Sidecar** (mesh): a proxy container added to every Pod that intercepts the Pod's traffic in and out; Istio's original data plane. (61)

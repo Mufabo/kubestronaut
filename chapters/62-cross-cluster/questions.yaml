@@ -1,0 +1,179 @@
+- id: ch62-q01
+  type: mcq
+  exams: [CKNE]
+  question: "Two clusters are to be connected with a flat Pod network (Cilium ClusterMesh). Which plan works?"
+  choices:
+    - "Both clusters use the Pod CIDR 10.244.0.0/16, as kind and kubeadm suggest"
+    - "Different Pod CIDRs (10.244.0.0/16 and 10.245.0.0/16), and a unique cluster name and cluster ID in each"
+    - "The same cluster name in both, so Services match"
+    - "Different Service CIDRs; the Pod CIDRs do not matter"
+  answer: B
+  explanation: "A Pod address must identify one Pod across all connected clusters, so Pod CIDRs must not overlap. Cilium also needs a unique cluster name and an ID from 1 to 255 in each cluster; the ID is part of every security identity. Different Service CIDRs are allowed but not required."
+
+- id: ch62-q02
+  type: mcq
+  exams: [CKNE]
+  question: "What does the `clustermesh-apiserver` Deployment do in each cluster of a Cilium ClusterMesh?"
+  choices:
+    - "It replaces the Kubernetes API server for Pods of the other cluster"
+    - "It forwards Pod traffic between the clusters"
+    - "It holds this cluster's nodes, endpoints, identities, and Services in its own etcd and serves them to the other clusters with mTLS on port 2379"
+    - "It copies Deployments from one cluster to the other"
+  answer: C
+  explanation: "The ClusterMesh API server exports state, not traffic: the other clusters (through KVStoreMesh, which caches it) learn every remote Pod's address, node, and identity. Pod traffic then goes directly between nodes, through the tunnel or native routing."
+
+- id: ch62-q03
+  type: mcq
+  exams: [CKNE]
+  question: "After `cilium clustermesh connect --context kind-a --destination-context kind-b`, which output shows that an agent in cluster `a` sees cluster `b`?"
+  choices:
+    - "`kubectl get nodes` in cluster `a` lists the nodes of `b`"
+    - "`kubectl get endpointslices -A` lists Pods of `b`"
+    - "`cilium status` shows `Cluster Pods: 2/2 managed`"
+    - "`cilium-dbg status` in the agent shows `ClusterMesh: 1/1 remote clusters ready`, and `cilium-dbg node list` lists `b`'s nodes with the source `clustermesh`"
+  answer: D
+  explanation: "Remote state lives in Cilium, not in the Kubernetes API: `kubectl` in one cluster never lists the other's nodes. `cilium clustermesh status --wait` shows the same from outside, per cluster connection."
+
+- id: ch62-q04
+  type: mcq
+  exams: [CKNE]
+  question: "Both clusters have a Service `web` in namespace `shop`. You annotate it `service.cilium.io/global: \"true\"` in cluster `a` only. What do clients in `a` reach?"
+  choices:
+    - "Only `a`'s backends: a global service needs the annotation in every cluster that takes part"
+    - "Backends in both clusters"
+    - "Only `b`'s backends"
+    - "Nothing; the Service stops working until both sides agree"
+  answer: A
+  explanation: "Cilium merges backends only between Services that are global on both sides. With the annotation in one cluster, each cluster keeps using its own backends."
+
+- id: ch62-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A global Service `api` should keep working when every `api` Pod in cluster `a` fails, but should otherwise never cross clusters. Which annotation, in each cluster?"
+  choices:
+    - "`service.cilium.io/shared: \"false\"`"
+    - "`service.cilium.io/affinity: \"remote\"`"
+    - "`service.cilium.io/affinity: \"local\"`"
+    - "`service.cilium.io/global: \"false\"`"
+  answer: C
+  explanation: "With `affinity: local`, Cilium uses only local backends while any is healthy, and fails over to the other clusters' backends when none is. `remote` prefers the other clusters; `shared: false` stops offering this cluster's backends; `global: false` ends cross-cluster load balancing altogether."
+
+- id: ch62-q06
+  type: mcq
+  exams: [CKNE]
+  question: "Cluster `b` annotates its global Service `ledger` with `service.cilium.io/shared: \"false\"`. Which clients can reach `b`'s ledger Pods through the Service?"
+  choices:
+    - "Clients in every cluster"
+    - "Only clients in `b`, which still reach the other clusters' ledger Pods as well"
+    - "No clients at all"
+    - "Only clients in the other clusters"
+  answer: B
+  explanation: "`shared: false` stops a cluster from offering its own backends to the others; it still uses theirs. In the lab, `kbook` then reaches only its own ledger, while `kbook2` reaches both."
+
+- id: ch62-q07
+  type: mcq
+  exams: [CKNE]
+  question: "A Service `web` is global in both clusters, but each cluster's clients only reach their own backends. One cluster's Service names its port `http`, the other's `web`. What is the fix?"
+  choices:
+    - "Give both the same port number"
+    - "Recreate the Services with the same ClusterIP"
+    - "Add `service.cilium.io/affinity: none`"
+    - "Give the ports the same name in both clusters"
+  answer: D
+  explanation: "Cilium matches the backends of a global service by port name. In tests for this chapter, different port numbers with the same name still load-balanced across clusters, while different names kept each cluster local."
+
+- id: ch62-q08
+  type: mcq
+  exams: [CKNE]
+  question: "Every check of a global service looks right (annotations in both clusters, same port names, clusters connected), but one cluster never sees the other's backends. What else can keep them out?"
+  choices:
+    - "The namespace in the other cluster is annotated `clustermesh.cilium.io/global: \"false\"`, which keeps its Pods and Services out of the mesh"
+    - "The Services have different ClusterIPs"
+    - "The Deployments have different names in the two clusters"
+    - "The clusters use different Service CIDRs"
+  answer: A
+  explanation: "By default every namespace is global (`clustermesh.defaultGlobalNamespace`). A namespace annotated `clustermesh.cilium.io/global: \"false\"` stays local: its Services are not shared, so a global service in it serves only its own cluster (its Pods are still reachable by address). ClusterIPs, Deployment names, and Service CIDRs may differ between clusters."
+
+- id: ch62-q09
+  type: mcq
+  exams: [CKNE]
+  question: "With the Multi-Cluster Services API, cluster `b` creates a ServiceExport for the Service `inventory` in namespace `shop`. What does cluster `a` need so its Pods can reach it?"
+  choices:
+    - "A Service `inventory` of its own in `shop`"
+    - "The namespace `shop`; the implementation then creates a ServiceImport there, reachable as `inventory.shop.svc.clusterset.local`"
+    - "A ServiceExport of its own"
+    - "An ExternalName Service pointing to `b`'s ClusterIP"
+  answer: B
+  explanation: "Exports reach every cluster of the cluster set that has the namespace (namespace sameness). The ServiceImport carries the merged ports and backends, and CoreDNS's `multicluster` plugin answers for `clusterset.local`."
+
+- id: ch62-q10
+  type: mcq
+  exams: [CKNE]
+  question: "What is the difference between Cilium's global service annotations and the Multi-Cluster Services API?"
+  choices:
+    - "Global services work only with kube-proxy; the MCS API only without"
+    - "The MCS API needs a gateway between clusters; global services do not"
+    - "Global services are Cilium-specific annotations on ordinary Services; the MCS API is a portable Kubernetes API (ServiceExport, ServiceImport, `clusterset.local`) that several implementations offer"
+    - "There is none; they are two names for the same resource"
+  answer: C
+  explanation: "Both spread a service over clusters, and Cilium implements ServiceImports on top of its global service machinery. Global services keep the ordinary `cluster.local` name; the MCS API adds a separate `clusterset.local` name and works the same with Cilium, GKE, Submariner, and others."
+
+- id: ch62-q11
+  type: mcq
+  exams: [CKNE]
+  question: "In an Istio mesh across two clusters whose Pod networks cannot reach each other, how does a request get from one cluster to a service in the other?"
+  choices:
+    - "Through an east-west gateway at the edge of the destination network, with mTLS"
+    - "Pods' sidecars connect to the remote Pod addresses directly"
+    - "Through the Kubernetes API server of the remote cluster"
+    - "It cannot; Istio requires a flat network"
+  answer: A
+  explanation: "Istio's multi-network setups put an east-west gateway in each network; it accepts the mesh's mTLS traffic from other networks (port 15443, or HBONE on 15008 in ambient mode) and forwards it to local endpoints. Each cluster's `istiod` learns the remote endpoints, and a shared root CA makes identities trusted everywhere."
+
+- id: ch62-q12
+  type: task
+  exams: [CKNE]
+  prompt: "Clusters `east` and `west` (contexts `east` and `west`) run Cilium with the ClusterMesh API server. Connect them and confirm from both sides."
+  solution: |
+    ```bash
+    cilium clustermesh connect --context east --destination-context west
+    cilium clustermesh status --context east --wait
+    cilium clustermesh status --context west --wait
+    kubectl --context west -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep ClusterMesh
+    ```
+
+    Connecting once joins both directions. If the connection fails, run `cilium-dbg troubleshoot clustermesh` in an agent: it checks DNS, reachability, TLS, and etcd access to each remote cluster.
+
+- id: ch62-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Make the Service `checkout` in namespace `shop` load-balance across clusters `east` and `west`, but prefer local backends in each, falling back to the other cluster when none are healthy."
+  solution: |
+    ```bash
+    for c in east west; do
+      kubectl --context "$c" -n shop annotate service checkout \
+        service.cilium.io/global=true service.cilium.io/affinity=local --overwrite
+    done
+    kubectl --context east -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg service list
+    ```
+
+    Both clusters need both annotations. Test the failover by scaling `east`'s Deployment to zero: `east`'s clients then reach `west`.
+
+- id: ch62-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Export the Service `search` in namespace `catalog` from cluster `west` with the Multi-Cluster Services API, and test it from a Pod in `east`."
+  solution: |
+    ```bash
+    kubectl --context west -n catalog apply -f - <<'EOF'
+    apiVersion: multicluster.x-k8s.io/v1beta1
+    kind: ServiceExport
+    metadata:
+      name: search
+    EOF
+    kubectl --context east -n catalog get serviceimports
+    kubectl --context east -n catalog run t --rm -it --image=nicolaka/netshoot:v0.14 --restart=Never -- \
+      curl -s http://search.catalog.svc.clusterset.local
+    ```
+
+    The namespace `catalog` must exist in `east`. If the name does not resolve, check that CoreDNS has the `multicluster clusterset.local` plugin (Cilium's `clustermesh.mcsapi.corednsAutoConfigure` adds it).

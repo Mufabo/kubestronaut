@@ -68,7 +68,13 @@ require_lab_cluster() {
   kubectl cluster-info >/dev/null 2>&1 || die "cluster for context '${ctx}' is not reachable"
   if [[ "${LAB_ALLOW_ANY_CONTEXT:-0}" != "1" ]]; then
     marker="$(kubectl -n kube-system get configmap "$LAB_MARKER_NAME" -o jsonpath='{.data.cluster}' 2>/dev/null || true)"
-    if [[ "$marker" != "${LAB_CLUSTER_NAME:-$CLUSTER_NAME}" ]]; then
+    # A lab on two clusters (the `multi` profile) lists the second cluster's
+    # name in LAB_EXTRA_CLUSTERS, so its marker is accepted too.
+    local cname marked=0
+    [[ "$marker" == "${LAB_CLUSTER_NAME:-$CLUSTER_NAME}" ]] && marked=1
+    # shellcheck disable=SC2086  # intentional word splitting of a name list
+    for cname in ${LAB_EXTRA_CLUSTERS:-}; do [[ "$marker" == "$cname" ]] && marked=1; done
+    if ((marked == 0)); then
       if [[ "${LAB_TIER:-1}" == "2" ]]; then
         die "this cluster is not marked as the Tier 2 lab cluster (ConfigMap kube-system/${LAB_MARKER_NAME} missing or wrong). On the host, restore a cluster snapshot: envs/vagrant/kbook-vm restore cluster"
       fi
@@ -307,6 +313,20 @@ has_addr() { [[ " $(nl ip -n "$1" -o addr show dev "$2" 2>/dev/null | awk '{prin
 # guard (require_lab_cluster) passed.
 cluster_require() { bash "${BOOK_ROOT}/tools/cluster.sh" up "$1" && require_lab_cluster; }
 cluster_fresh()   { bash "${BOOK_ROOT}/tools/cluster.sh" fresh "$1" && require_lab_cluster; }
+
+# require_cluster2   for labs on the `multi` profile: the second cluster's context
+# kind-${CLUSTER2_NAME} must reach a cluster marked as ${CLUSTER2_NAME} on the
+# lab's profile. Lab scripts then pass --context to every kubectl call, so they
+# work whichever of the two contexts is current.
+require_cluster2() {
+  local ctx2="kind-${CLUSTER2_NAME}" marker profile
+  kubectl --context "$ctx2" cluster-info >/dev/null 2>&1 ||
+    die "the second cluster (context ${ctx2}) is not reachable. Build both clusters with: make cluster PROFILE=${LAB_PROFILE:-multi}"
+  marker="$(kubectl --context "$ctx2" -n kube-system get configmap "$LAB_MARKER_NAME" -o jsonpath='{.data.cluster} {.data.profile}' 2>/dev/null || true)"
+  read -r marker profile <<<"$marker"
+  [[ "$marker" == "$CLUSTER2_NAME" && "$profile" == "${LAB_PROFILE:-multi}" ]] ||
+    die "context ${ctx2} does not lead to this book's second lab cluster on profile '${LAB_PROFILE:-multi}'. Rebuild both with: make cluster-fresh PROFILE=${LAB_PROFILE:-multi}"
+}
 
 # kind_preload <image>...   pull each image once on this machine (if Docker does
 # not have it yet) and copy it into every node, so the nodes never pull it

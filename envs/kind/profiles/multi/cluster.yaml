@@ -1,0 +1,15 @@
+# Tier 1 `multi` profile, cluster 1 of 2 (CLUSTER_NAME, kbook): 1 control plane
+# + 1 worker, no default CNI, and no kube-proxy: Cilium replaces it.
+# tools/cluster.sh adds the node image from versions.env and the cluster name.
+# The two clusters' Pod CIDRs must not overlap: 10.244.0.0/16 here,
+# 10.245.0.0/16 in cluster2.yaml. Services 10.96.0.0/16 here, 10.97.0.0/16 there.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true
+  kubeProxyMode: "none"
+  podSubnet: 10.244.0.0/16
+  serviceSubnet: 10.96.0.0/16
+nodes:
+  - role: control-plane
+  - role: worker

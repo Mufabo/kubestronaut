@@ -1,0 +1,7 @@
+# Chapter 62 walkthrough, cluster kbook2: export the Service inventory to the
+# cluster set (Multi-Cluster Services API).
+apiVersion: multicluster.x-k8s.io/v1beta1
+kind: ServiceExport
+metadata:
+  name: inventory
+  namespace: demo

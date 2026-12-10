@@ -30,11 +30,11 @@ cluster-delete: ## Delete the Tier 1 kind cluster
 cluster-status: ## Show the Tier 1 cluster's profile and nodes
 	@bash tools/cluster.sh status
 
-cluster-pause: ## Stop the Tier 1 kind cluster's containers (frees RAM for the Tier 2 VMs)
-	@ids="$$(docker ps -q --filter label=io.x-k8s.kind.cluster=$(CLUSTER_NAME))"; if [ -z "$$ids" ]; then echo "kind cluster $(CLUSTER_NAME) is not running"; else docker stop $$ids >/dev/null && echo "kind cluster $(CLUSTER_NAME) paused; make cluster-resume starts it again"; fi
+cluster-pause: ## Stop the Tier 1 kind cluster's containers (both clusters of the multi profile; frees RAM for the Tier 2 VMs)
+	@bash tools/cluster.sh pause
 
-cluster-resume: ## Start the paused Tier 1 kind cluster again and wait for its nodes
-	@ids="$$(docker ps -aq --filter label=io.x-k8s.kind.cluster=$(CLUSTER_NAME))"; [ -n "$$ids" ] || { echo "no kind cluster $(CLUSTER_NAME); run: make cluster" >&2; exit 1; }; docker start $$ids >/dev/null; for i in $$(seq 1 90); do kubectl --context kind-$(CLUSTER_NAME) get nodes >/dev/null 2>&1 && break; sleep 2; done; kubectl --context kind-$(CLUSTER_NAME) wait --for=condition=Ready node --all --timeout=180s
+cluster-resume: ## Start the paused Tier 1 kind cluster(s) again and wait for the nodes
+	@bash tools/cluster.sh resume
 
 netlab: ## Build the Part V lab image (once) and start the netlab container
 	@bash tools/netlab.sh up
