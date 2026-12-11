@@ -66,6 +66,7 @@ remove_istio() {
   if [[ -f "$ISTIO_MARK" ]]; then
     info "removing the Istio this lab installed"
     istioctl uninstall --purge -y >/dev/null 2>&1 || true
+    remove_istio_gatewayclasses
     lab_teardown_ns istio-system
     rm -f "$ISTIO_MARK"
   fi

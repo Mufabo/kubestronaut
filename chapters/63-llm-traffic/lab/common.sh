@@ -49,6 +49,7 @@ remove_stack() {
   if [[ -f "${MARKS}/istio-installed" ]]; then
     info "removing Istio"
     istioctl uninstall --purge -y >/dev/null 2>&1 || true
+    remove_istio_gatewayclasses
     lab_teardown_ns istio-system
     rm -f "${MARKS}/istio-installed"
   fi

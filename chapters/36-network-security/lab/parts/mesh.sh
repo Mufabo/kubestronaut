@@ -215,6 +215,7 @@ part_teardown() {
   if kubectl get namespace istio-system >/dev/null 2>&1; then
     info "Removing Istio"
     istioctl uninstall --purge -y >/dev/null 2>&1 || true
+    remove_istio_gatewayclasses
     lab_teardown_ns istio-system
   fi
   lab_restore_kubectx "${here}/.state/kubectx"

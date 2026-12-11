@@ -123,6 +123,19 @@ pod_phase_is() {
   [[ "$(kubectl -n "$1" get pod "$2" -o jsonpath='{.status.phase}' 2>/dev/null)" == "$3" ]]
 }
 
+# remove_istio_gatewayclasses: istiod creates its GatewayClasses (istio,
+# istio-remote, and in ambient mode istio-waypoint) while it runs, so
+# `istioctl uninstall --purge` leaves them behind. Labs that remove Istio call
+# this after the uninstall. A cluster without the Gateway API CRDs has none.
+remove_istio_gatewayclasses() {
+  local names
+  names="$(kubectl get gatewayclass -o jsonpath='{range .items[*]}{.metadata.name} {.spec.controllerName}{"\n"}{end}' 2>/dev/null |
+    awk '$2 ~ /^istio\.io\// {print $1}')" || true
+  [[ -z "$names" ]] && return 0
+  # shellcheck disable=SC2086
+  kubectl delete gatewayclass $names --ignore-not-found >/dev/null
+}
+
 lab_teardown_ns() {
   local ns=$1
   info "Removing namespace ${ns} (if present)"

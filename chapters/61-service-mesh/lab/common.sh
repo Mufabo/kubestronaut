@@ -33,6 +33,7 @@ remove_mesh() {
   if kubectl get namespace istio-system >/dev/null 2>&1; then
     info "removing Istio"
     istioctl uninstall --purge -y >/dev/null 2>&1 || true
+    remove_istio_gatewayclasses
     lab_teardown_ns istio-system
   fi
   if [[ -f "$GWAPI_MARK" ]]; then
