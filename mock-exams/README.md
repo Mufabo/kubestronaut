@@ -42,6 +42,7 @@ it asks for is right.
 | [`part6`](part6/part6.md) | Part VI (Chapters 48 to 52), CKNE Core Infrastructure and CNI; builds its own cluster | 8 | 60 min | 67% |
 | [`part7`](part7/part7.md) | Part VII (Chapters 53 to 58), CKNE Service Networking and DNS, on the `cilium-kpr` profile | 8 | 60 min | 67% |
 | [`part8`](part8/part8.md) | Part VIII (Chapters 59 to 63, without 62), CKNE Advanced Traffic Management, on the `cilium-kpr` profile with Istio | 8 | 60 min | 67% |
+| [`part9`](part9/part9.md) | Part IX (Chapters 64 to 68), CKNE Network Security and Policy, on the `cilium-kpr` profile with Istio and cert-manager | 8 | 60 min | 67% |
 
 ```bash
 make cluster                       # once

@@ -29,8 +29,9 @@ visit ch67-shop shop shop.example.test
 cert-manager creates the Certificate `shop-tls` (named after the Secret,
 owned by the Gateway) with the listener's host name, and writes the Secret.
 If you annotated the Gateway with the issuer first and added the dates
-afterwards, the Secret still holds a 90-day certificate: a new `duration`
-only applies to the next one. Delete the Secret to have it reissued now:
+afterwards, the Secret still holds a 90-day certificate: a `duration` added
+to a certificate issued without one only applies to the next one. Delete the
+Secret to have it reissued now:
 
 ```bash
 kubectl -n ch67-shop delete secret shop-tls

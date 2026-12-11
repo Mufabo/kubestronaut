@@ -10,7 +10,7 @@ source "${here}/common.sh"
 require_lab_cluster
 
 check 1 "shop.example.test answers through Gateway shop with a certificate from ClusterIssuer ch67-ca, kept by a Certificate (Secret shop-tls) that is valid for 720h and renewed 240h before it expires" \
-  "Annotate the Gateway (cert-manager.io/cluster-issuer, cert-manager.io/duration, cert-manager.io/renew-before), or write the Certificate; a changed duration only applies to the next certificate" t1
+  "Annotate the Gateway (cert-manager.io/cluster-issuer, cert-manager.io/duration, cert-manager.io/renew-before), or write the Certificate; a duration added after the first certificate only applies to the next one" t1
 check 2 "admin.example.test answers through Gateway shop with the Secret admin-tls from ch67-certs, which grants Gateways from ch67-shop that one Secret only" \
   "A ReferenceGrant in ch67-certs: from Gateways in ch67-shop, to the Secret admin-tls by name; the listener's ResolvedRefs condition says when it works" t2
 check 3 "vault.example.test answers through Gateway shop, and the certificate the visitor gets is vault's own (Secret vault-tls)" \

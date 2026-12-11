@@ -69,8 +69,9 @@ Only Chapters 37 to 68 are written so far; see [ROADMAP.md](ROADMAP.md).
 2. Part VI, Core Infrastructure and CNI: 48 to 52; mock exam `part6`
 3. Part VII, Service Networking and DNS: 53 to 58; mock exam `part7`
 4. Part VIII, Advanced Traffic Management: 59 to 63; mock exam `part8`
-5. Parts IX and X: 64 onward, as they are written (each Part ends with its mock exam); 64 to 68 are written
-6. Part XI: 73, 74
+5. Part IX, Network Security and Policy: 64 to 68; mock exam `part9`
+6. Part X: 69 onward, as it is written (it ends with its mock exam)
+7. Part XI: 73, 74
 
 ### All six (Kubestronaut)
 

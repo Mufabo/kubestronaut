@@ -138,10 +138,13 @@ Whether a backend that mounts its certificate notices the change depends on
 the application.
 
 Two details decide when cert-manager reissues. Changing `dnsNames` makes the
-Secret wrong for the Certificate, so cert-manager reissues at once. Changing
-`duration` or `renewBefore` only moves the next `renewalTime`; the
-certificate already in the Secret stays until then. To reissue now, delete
-the Secret (cert-manager writes a new one within seconds). cert-manager also
+Secret wrong for the Certificate, so cert-manager reissues at once. Adding
+a `duration` to a Certificate that was issued without one, or changing
+`renewBefore`, only moves the next `renewalTime`; the certificate already in
+the Secret stays until then. (Changing a `duration` that was already set does
+reissue: cert-manager sees that its last CertificateRequest asked for
+another one.) To reissue now, delete the Secret (cert-manager writes a new
+one within seconds). cert-manager also
 refuses a `duration` under one hour and a
 `renewBefore` of five minutes or less.
 
@@ -989,7 +992,7 @@ although a Certificate is meant to keep it renewed. Find out why.
 
 - **Testing without SNI.** `curl https://<address>/` sends no host name the listeners know; use `--resolve <name>:443:<address>` or `-servername`.
 - **A Secret in another namespace without a ReferenceGrant.** The listener stays `RefNotPermitted`; the grant goes in the Secret's namespace and names Gateways as `from`.
-- **Changing `duration` and expecting a new certificate.** cert-manager waits for the next `renewalTime`; delete the Secret to reissue now.
+- **Adding `duration` afterwards and expecting a new certificate.** A certificate issued without one keeps its 90 days until the next `renewalTime`; delete the Secret to reissue now.
 - **Expecting a Gateway on port 443 to speak TLS to the backend.** Without a BackendTLSPolicy, it sends plain HTTP.
 - **Trusting BackendTLSPolicy's status for the host name.** A wrong `validation.hostname` still shows `Accepted`; only a request (503) shows it.
 - **A passthrough backend with a certificate for its Service name.** The client checks the public host name it asked for.
@@ -1100,7 +1103,7 @@ although a Certificate is meant to keep it renewed. Find out why.
 
 **8. C.** The status only checks that the policy is valid and its references exist; it does not try a handshake. The verification fails per connection, so Envoy answers 503 (`upstream connect error ... remote connection failure`) while the status says all is well. A missing CA ConfigMap, by contrast, shows in the status (`NoValidCACertificate`) and gives 500.
 
-**9. A.** Step 6: the spec became `1h0m0s 58m0s` and `renewalTime` moved, but the serial and `notAfter` stayed the same. A new duration applies to the next certificate. Deleting the Secret reissues at once; a change of `dnsNames`, by contrast, reissues on its own (Step 7).
+**9. A.** Step 6: the spec became `1h0m0s 58m0s` and `renewalTime` moved, but the serial and `notAfter` stayed the same. A duration added to a certificate issued without one applies to the next certificate. Deleting the Secret reissues at once; a change of `dnsNames`, by contrast, reissues on its own (Step 7).
 
 **10. D.** The chain runs Certificate → CertificateRequest → Issuer/ClusterIssuer, and each points at the next. The issuer's own condition holds the cause, for example `Error getting keypair for CA issuer: secrets "partner-ca" not found`. The request is Pending, not Failed, so it is signed as soon as the issuer becomes Ready.
 

@@ -104,7 +104,7 @@
     - "The Gateway rejects the annotation: durations must be set on the Certificate"
     - "It is revoked, and the listener has no certificate until the next renewal"
   answer: A
-  explanation: "Step 6: the spec became `1h0m0s 58m0s` and `renewalTime` moved, but the serial and `notAfter` stayed the same. A new duration applies to the next certificate. Deleting the Secret reissues at once; a change of `dnsNames`, by contrast, reissues on its own (Step 7)."
+  explanation: "Step 6: the spec became `1h0m0s 58m0s` and `renewalTime` moved, but the serial and `notAfter` stayed the same. A duration added to a certificate issued without one applies to the next certificate. Deleting the Secret reissues at once; a change of `dnsNames`, by contrast, reissues on its own (Step 7)."
 
 - id: ch67-q10
   type: mcq
