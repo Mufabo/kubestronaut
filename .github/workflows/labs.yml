@@ -120,7 +120,7 @@ jobs:
           tar -xzf cilium.tar.gz cilium
           sudo install -m 0755 cilium /usr/local/bin/cilium
           cilium version --client
-      - name: Install the pinned istioctl (Chapter 66 and the Part VIII simulator part8)
+      - name: Install the pinned istioctl (Chapters 66 and 68, and the Part VIII simulator part8)
         run: |
           set -a; source versions.env; set +a
           tarball="istioctl-${ISTIO_VERSION}-linux-amd64.tar.gz"

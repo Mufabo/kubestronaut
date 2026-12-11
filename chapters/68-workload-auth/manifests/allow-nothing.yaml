@@ -1,0 +1,7 @@
+# An ALLOW policy without rules for every workload in shop: the default deny.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-nothing
+  namespace: shop
+spec: {}

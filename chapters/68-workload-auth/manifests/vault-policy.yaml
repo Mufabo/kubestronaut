@@ -1,0 +1,19 @@
+# vault: only teller, on port 8080, and only once their identities have
+# authenticated each other.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vault
+  namespace: vault
+spec:
+  endpointSelector:
+    matchLabels: {app: vault}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app: teller}
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+      authentication:
+        mode: required

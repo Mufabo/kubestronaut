@@ -23,7 +23,10 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **AS number** (ASN): an autonomous system's number; 64512 to 65534 are private. (59)
 - **AS path**: the autonomous systems a BGP advertisement passed through; prevents loops, and shorter is preferred. (59)
 - **Attach** (Gateway API): a Route naming a Gateway in `parentRefs`; the Gateway's listeners decide with `allowedRoutes` whether it is accepted. (57)
+- **Auth table** (Cilium): the BPF map in which a Cilium agent records which pairs of security identities have authenticated each other, from which node, and until when (`cilium-dbg bpf auth list`). (68)
 - **Authoritative server**: a DNS server that holds a zone's records and gives the official answers for it. (43)
+- **Authorization**: deciding whether an authenticated caller may make a given request. (68)
+- **AuthorizationPolicy** (Istio): the resource that allows, denies, or audits requests to the workloads it selects, by source identity or namespace, method, path, port, and conditions; DENY policies are evaluated before ALLOW policies. (68)
 - **Autonomous system** (AS): a network under one organization's control with one routing policy, identified by an AS number. (59)
 
 ## B
@@ -59,6 +62,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **CiliumNode**: Cilium's per-node object, holding the address blocks the operator allocated to the node. (50)
 - **CiliumPodIPPool**: a multi-pool IPAM pool (`cilium.io/v2alpha1`): a list of CIDRs and a block size. (50)
 - **Circuit breaking**: stopping calls to an endpoint or service that is failing or overloaded instead of letting every caller wait on it; in Istio, outlier detection and connection pool limits in a DestinationRule. (61)
+- **Claim** (JWT): one field of a token's payload, such as `iss` (issuer), `sub` (subject), `exp` (expiry), or `groups`. (68)
 - **ClientHello**: the first TLS handshake message; carries SNI and ALPN in the clear. (44)
 - **Cluster CIDR**: the address range for all Pods of a cluster (`--cluster-cidr`, kind's `podSubnet`), from which each node's `podCIDR` is carved. (48)
 - **Cluster ID** (Cilium): a number from 1 to 255, unique in a ClusterMesh, that Cilium puts into every security identity so identities from different clusters never collide. (62)
@@ -89,7 +93,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **Datagram**: a single UDP message. (38, 42)
 - **Decapsulation**: removing the headers of each layer on receipt. (38)
-- **Default deny**: a NetworkPolicy that selects every Pod in a namespace for ingress and egress and allows nothing, so that every flow needs an explicit rule. (36, 64)
+- **Default deny**: a NetworkPolicy that selects every Pod in a namespace for ingress and egress and allows nothing, so that every flow needs an explicit rule; in Istio, an AuthorizationPolicy with an empty spec, which denies every request no other ALLOW policy allows. (36, 64, 68)
 - **Default gateway / default route**: the route used when nothing more specific matches (`default` = `0.0.0.0/0`) and the router it points to. (41)
 - **Delegate** (CNI): a plugin that a meta-plugin such as Multus calls on a Pod's behalf. (51)
 - **DestinationRule** (Istio): what happens to traffic for a host once it is routed there: subsets, load balancing, connection pool limits, outlier detection. (61)
@@ -199,6 +203,11 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Isolated** (Pod): selected by at least one NetworkPolicy for a direction; in that direction the Pod then has only the traffic some selecting policy allows. (36, 64)
 - **Issuer**: a cert-manager resource that signs certificates in its own namespace, for example from a CA key pair (`ca`), ACME, or Vault. (67)
 
+## J
+
+- **JWKS** (JSON Web Key Set): the JSON document in which a token issuer publishes its public keys, by key ID. (68)
+- **JWT** (JSON Web Token): a signed token of three base64url parts (header, claims, signature), sent in the `Authorization: Bearer` header; anyone can read it, only the issuer can make one that verifies. (68)
+
 ## K
 
 - **Kernel**: the core of the operating system; owns the network interfaces and does encapsulation, routing, and filtering. (38)
@@ -247,6 +256,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Multi-pool IPAM**: Cilium's `ipam.mode=multi-pool`; several pools, chosen per namespace or Pod with the annotation `ipam.cilium.io/ip-pool`, handed out to nodes in blocks on demand. (50)
 - **Multi-primary** (Istio): a multi-cluster mesh in which every cluster runs its own `istiod`, which also watches the other clusters' API servers. (62)
 - **Multus**: a CNI meta-plugin that gives Pods secondary interfaces: it calls the cluster network, then one delegate per requested network. (51)
+- **Mutual authentication** (Cilium): Cilium's check, required by a policy rule with `authentication.mode: required`, that two security identities have proved themselves to each other with their SPIRE certificates before traffic between them is allowed. (68)
 
 ## N
 
@@ -289,6 +299,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Path MTU discovery**: senders learning the smallest MTU on a path from ICMP "fragmentation needed" messages. (45)
 - **Payload**: the data a packet carries, after its header. (38)
 - **Peer** (NetworkPolicy): one item in a rule's `from` or `to` list: a `podSelector`, a `namespaceSelector`, both together (AND), or an `ipBlock`; separate items are alternatives (OR). (64)
+- **Peer authentication**: proving which workload is calling, with its mutual TLS certificate. (68)
 - **PeerAuthentication** (Istio): the resource that sets whether workloads accept mutual TLS only (`STRICT`), also plain text (`PERMISSIVE`, the default), or plain text only (`DISABLE`), for the mesh, a namespace, workloads, or single ports. (66)
 - **Plugin** (CoreDNS): one job in answering a query (`kubernetes`, `forward`, `cache`, `hosts`, `rewrite`, `log`, ...); a server block chains them. (56)
 - **Pod**: Kubernetes' unit of scheduling; one network namespace shared by its containers. (45)
@@ -305,6 +316,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Prefix caching**: keeping the KV cache of a prompt's beginning so that a later request starting the same way skips that work, on the same replica only. (63)
 - **Prefix length**: the number of leading bits that form the network part (`/24`). (40)
 - **preStop hook**: a command or sleep that runs in a container before it gets its termination signal. (55)
+- **Principal** (Istio): a workload identity as policies write it: the SPIFFE ID without `spiffe://`, such as `cluster.local/ns/shop/sa/web`. (68)
 - **Private address**: from the ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`; not routed on the internet. (40)
 - **Private key / public key**: a key pair; what one encrypts or signs, the other decrypts or verifies. (44)
 - **Prompt**: the input text of a request to a language model. (63)
@@ -318,6 +330,9 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Readiness probe**: the kubelet's regular check of whether a container can serve; its result decides whether the Pod is an endpoint that gets traffic. (55)
 - **Recursive resolver**: a DNS server that finds answers for clients by asking other servers, and caches them. (43)
 - **ReferenceGrant**: an object in a namespace that allows objects from another namespace to refer to its own: Routes to its Services, Gateways to its Secrets. (57, 67)
+- **Request authentication**: proving which user or client a request is for, with a token the request carries. (68)
+- **Request principal** (Istio): `<iss>/<sub>` of a request's valid JWT, matched by `requestPrincipals` in an AuthorizationPolicy. (68)
+- **RequestAuthentication** (Istio): the resource that tells a workload's sidecar which token issuers to trust and where their keys are; it rejects invalid tokens with 401 but does not require a token. (68)
 - **Resource record**: one DNS entry: name, type, TTL, data. (43)
 - **Retransmission**: TCP sending an unanswered segment again, such as a SYN with the same sequence number after one second. (52)
 - **Retry**: sending a failed request again, to another endpoint where possible; in Istio, `retries` on a route (`attempts`, `perTryTimeout`, `retryOn`). (61)
@@ -358,6 +373,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Socket-level load balancing** (socket LB): choosing a Service's backend when a program connects (or sends a UDP datagram), so its packets carry the backend's address from the first one on; Cilium's kube-proxy replacement does this. (54)
 - **SPI** (Security Parameter Index): the number in every ESP packet that tells the receiver which key to decrypt it with; in Cilium it is the key ID from `cilium-ipsec-keys`. (66)
 - **SPIFFE** (Secure Production Identity Framework for Everyone): a standard for workload identities; in Istio a SPIFFE ID has the form `spiffe://<trust domain>/ns/<namespace>/sa/<service account>` and is carried in the workload's mTLS certificate. (61)
+- **SPIRE** (SPIFFE Runtime Environment): a server and an agent per node that issue SPIFFE identities as short-lived certificates; Cilium's mutual authentication uses it. (68)
 - **SRV**: DNS record that names the host and port of a service. (43)
 - **Stateful** (filtering): remembering connections, so that replies to an allowed connection pass without a rule of their own. (64)
 - **Static IPAM**: the `static` IPAM plugin; with the `ips` capability, each Pod names its own address. (51)
@@ -370,6 +386,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Subnet mask**: the prefix length written as a dotted-decimal mask (`255.255.255.0` = /24). (40)
 - **Subnetting**: splitting a network into smaller subnets. (40)
 - **Subset** (Istio): a named group of a host's endpoints, selected by Pod labels in a DestinationRule (such as `version: v1`). (61)
+- **SVID** (SPIFFE Verifiable Identity Document): the document that proves a SPIFFE ID, usually an X.509 certificate with the ID in its SAN. (68)
 - **Switch**: a device that forwards frames between hosts on one network by MAC address. (39)
 - **SYN / SYN-ACK**: the first two packets of the TCP handshake. (42)
 
@@ -397,6 +414,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Traffic splitting**: sending a set share of requests to each of several backends, by weight. (57)
 - **Transparent encryption**: encryption done by the network below the workloads (for example by the CNI plugin on each node), without the applications knowing or taking part. (66)
 - **Transport layer**: the TCP/IP layer that picks the program on a host by port (TCP, UDP). (38)
+- **Trust domain** (SPIFFE): the part of a SPIFFE ID after `spiffe://`, naming the identities one authority vouches for: `cluster.local` in Istio, `spiffe.cilium` in Cilium. (68)
 - **TTL** (time to live): in IP, a hop counter that each router lowers by one; in DNS, how long an answer may be cached. (41, 43)
 - **Tunnel mode**: a CNI routing mode in which Pod packets between nodes are wrapped in an overlay (VXLAN or Geneve), so the underlay sees only node addresses. (49)
 

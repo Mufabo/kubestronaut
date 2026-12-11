@@ -1,0 +1,242 @@
+- id: ch68-q01
+  type: mcq
+  exams: [CKNE]
+  question: "A request reaches a mesh workload's sidecar. Which evidence tells the sidecar which user the request is for, as opposed to which workload sent it?"
+  choices:
+    - "The client's mutual TLS certificate, checked by PeerAuthentication"
+    - "A JWT in the request's Authorization header, checked by RequestAuthentication against the issuer's keys"
+    - "The `app` label of the client Pod"
+    - "The source address, matched by an AuthorizationPolicy `ipBlocks` rule"
+  answer: B
+  explanation: "The mutual TLS certificate identifies the calling workload (peer authentication: `source.principal`). The user behind a request is in a token the request carries: RequestAuthentication checks its signature with the issuer's JWKS, and its issuer and expiry, and exposes `request.auth.principal` and the claims to policies. Labels and addresses prove nothing."
+
+- id: ch68-q02
+  type: mcq
+  exams: [CKNE]
+  question: "A Pod of the Deployment `web` in namespace `shop` runs as the ServiceAccount `frontend`, in a mesh with the trust domain `cluster.local`. How does an AuthorizationPolicy name it in `principals`?"
+  choices:
+    - "`shop/web`"
+    - "`spiffe://cluster.local/ns/shop/deployment/web`"
+    - "`cluster.local/ns/shop/sa/frontend`"
+    - "`frontend.shop.svc.cluster.local`"
+  answer: C
+  explanation: "istiod issues the sidecar a certificate whose SPIFFE ID is `spiffe://cluster.local/ns/shop/sa/frontend`, built from the ServiceAccount, not the Deployment (Step 2). Policies write it without the `spiffe://` scheme. Every workload that runs as `frontend` in `shop` has this same identity."
+
+- id: ch68-q03
+  type: mcq
+  exams: [CKNE]
+  question: "You apply an AuthorizationPolicy named `allow-nothing` with `spec: {}` in namespace `shop`, and no other policy exists there. What happens to requests to the workloads in `shop`?"
+  choices:
+    - "All of them get 403: the policy is an ALLOW policy that selects every workload in `shop` and matches no request"
+    - "Nothing changes: a policy without rules is ignored"
+    - "Only requests from outside the mesh are refused"
+    - "All of them are allowed, and logged for audit"
+  answer: A
+  explanation: "Without `selector` a policy applies to the whole namespace, without `action` it is ALLOW, and without `rules` it matches nothing. Once any ALLOW policy selects a workload, requests that no ALLOW rule matches are denied, so every request gets `403 RBAC: access denied` (Step 3). That is the mesh's default deny; other ALLOW policies then open single paths."
+
+- id: ch68-q04
+  type: mcq
+  exams: [CKNE]
+  question: "For the workload `api`, an ALLOW policy lets `web` GET `/echo`, and a DENY policy refuses every request to `/echo`. What does `web` get for `GET /echo?msg=hi`?"
+  choices:
+    - "200: the more specific rule (with a principal) wins"
+    - "200: ALLOW policies are evaluated first"
+    - "It depends on which policy was created first"
+    - "403: a matching DENY policy denies before any ALLOW policy is looked at"
+  answer: D
+  explanation: "The sidecar evaluates CUSTOM, then DENY, then ALLOW policies. A matching DENY ends the evaluation with 403, whatever the ALLOW policies say (Step 6). The query string plays no part: paths are matched without it."
+
+- id: ch68-q05
+  type: mcq
+  exams: [CKNE]
+  question: "The Service `orders` maps port 80 to container port 8080. An AuthorizationPolicy for `orders` allows `checkout` with `to: [{operation: {ports: [\"80\"]}}]`. `checkout` calls `http://orders/`. What happens, and why?"
+  choices:
+    - "200: the sidecar matches the port the client dialled"
+    - "403: the server's sidecar sees the connection on port 8080, after the Service translated it, so the rule never matches"
+    - "503: the sidecar cannot reach port 80"
+    - "200, but only over mutual TLS"
+  answer: B
+  explanation: "Authorization happens in the receiving workload's sidecar, which sees the destination port of the Pod: 8080. A `ports` value of 80 matches nothing, so the only rule fails and the request is denied (Step 5). Write the container port, or leave `ports` out."
+
+- id: ch68-q06
+  type: mcq
+  exams: [CKNE]
+  question: "A Pod in namespace `legacy`, which has no sidecar injection, calls a mesh workload whose policy allows `namespaces: [\"legacy\"]`. PeerAuthentication is PERMISSIVE. What does it get?"
+  choices:
+    - "200: the namespace is read from the Pod's address"
+    - "A reset connection: PERMISSIVE refuses plain text"
+    - "403: the request arrived in plain text, so it has no peer identity and no source namespace to match"
+    - "200, because PERMISSIVE turns off authorization"
+  answer: C
+  explanation: "`source.namespace` and `source.principal` come from the client's mutual TLS certificate. A caller without a sidecar sends plain text, which PERMISSIVE accepts, but the request has no identity, so the rule does not match and the sidecar answers 403 (Step 5). To refuse such callers before authorization, set PeerAuthentication to STRICT."
+
+- id: ch68-q07
+  type: mcq
+  exams: [CKNE]
+  question: "A RequestAuthentication for `api` trusts the issuer `https://auth.example.test`. No AuthorizationPolicy selects `api`. What does a request without an Authorization header get?"
+  choices:
+    - "200: RequestAuthentication only rejects tokens that are present and invalid"
+    - "401: a token is required once RequestAuthentication exists"
+    - "403 RBAC: access denied"
+    - "302, a redirect to the issuer's login page"
+  answer: A
+  explanation: "RequestAuthentication validates the tokens it finds; a request without one passes with no request principal (Step 7). To require a token, add an AuthorizationPolicy whose rule has `requestPrincipals` (for example `[\"*\"]` or `[\"https://auth.example.test/*\"]`)."
+
+- id: ch68-q08
+  type: mcq
+  exams: [CKNE]
+  question: "Same RequestAuthentication. A request carries a token from that issuer, correctly signed, whose `exp` has passed. What does the sidecar answer?"
+  choices:
+    - "200 with no request principal, as if there were no token"
+    - "403 RBAC: access denied"
+    - "401 Jwt is expired"
+    - "It forwards the request and lets the application decide"
+  answer: C
+  explanation: "A token that is present but invalid (bad signature, wrong issuer, expired) is rejected by the JWT filter with 401 before authorization runs (Step 7). A forged signature gives `401 Jwt verification fails`. Only a missing token passes through."
+
+- id: ch68-q09
+  type: mcq
+  exams: [CKNE]
+  question: "A client gets `RBAC: access denied` with status 403. Which tool shows which policy made that decision?"
+  choices:
+    - "`kubectl describe authorizationpolicy`: its status lists denied requests"
+    - "`hubble observe --verdict DROPPED` in a Cilium agent"
+    - "`kubectl logs` of istiod"
+    - "`istioctl proxy-config log <pod> --level rbac:debug`, then the server's sidecar log (`enforced denied, matched policy ...`)"
+  answer: D
+  explanation: "The decision is made in the receiving workload's sidecar, and its RBAC logger records each one with the matched policy and rule (Step 5). `istioctl x authz check` lists the policies the sidecar has loaded. AuthorizationPolicies report almost nothing in their status, and Hubble sees an allowed TCP connection."
+
+- id: ch68-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Cilium's mutual authentication is on, with SPIRE. A CiliumNetworkPolicy lets `teller` into `vault` with `authentication: {mode: required}`. What happens to `teller`'s first connection?"
+  choices:
+    - "It is encrypted with mutual TLS by an Envoy proxy that Cilium injects"
+    - "Its first SYN is dropped (`Authentication required`); the two agents authenticate the identities with their SPIFFE certificates and record the result, and the retransmitted SYN gets through"
+    - "It is refused until someone approves the pair with `cilium-dbg`"
+    - "It passes, and the authentication happens later in the background"
+  answer: B
+  explanation: "The datapath drops packets for a pair of identities that has no entry in the auth table and signals the agent. The agents complete a mutual TLS handshake on port 4250 with the identities' SVIDs from SPIRE and write the result into the BPF auth table (`cilium-dbg bpf auth list`). The client's retransmission about a second later passes (Step 8)."
+
+- id: ch68-q11
+  type: mcq
+  exams: [CKNE]
+  question: "With Cilium's mutual authentication required between `teller` and `vault`, is the traffic between them encrypted?"
+  choices:
+    - "No: only the identities are authenticated; the traffic itself crosses as before, unless WireGuard or IPsec encrypts it"
+    - "Yes: every connection is wrapped in mutual TLS"
+    - "Yes, but only on the same node"
+    - "Only HTTP traffic is encrypted"
+  answer: A
+  explanation: "The handshake runs between the two Cilium agents, out of band, and its result only lets the datapath allow the pair. The application's packets are unchanged. For encryption, turn on Cilium's transparent encryption (Chapter 66) as well."
+
+- id: ch68-q12
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `pay` (Istio sidecars injected), every workload should refuse requests unless a policy allows them. Then the Deployment `ledger` (label `app: ledger`) should accept only GET requests from workloads that run as the ServiceAccount `frontend` in `pay`."
+  solution: |
+    ```bash
+    kubectl apply -f - <<'EOF'
+    apiVersion: security.istio.io/v1
+    kind: AuthorizationPolicy
+    metadata:
+      name: allow-nothing
+      namespace: pay
+    spec: {}
+    ---
+    apiVersion: security.istio.io/v1
+    kind: AuthorizationPolicy
+    metadata:
+      name: ledger
+      namespace: pay
+    spec:
+      selector:
+        matchLabels:
+          app: ledger
+      action: ALLOW
+      rules:
+        - from:
+            - source:
+                principals: ["cluster.local/ns/pay/sa/frontend"]
+          to:
+            - operation:
+                methods: ["GET"]
+    EOF
+    ```
+
+    Test from a frontend Pod (GET gets 200, POST gets 403) and from any other workload (403). The empty policy is the default deny for the whole namespace; the second policy opens one path for one identity.
+
+- id: ch68-q13
+  type: task
+  exams: [CKNE]
+  prompt: "The workload `reports` (label `app: reports`) in namespace `hr` should accept only requests that carry a valid token from the issuer `https://id.example.test`, whose keys are published at `https://id.example.test/keys`, and whose `role` claim is `auditor`. Tokens that are invalid must be rejected."
+  solution: |
+    ```bash
+    kubectl apply -f - <<'EOF'
+    apiVersion: security.istio.io/v1
+    kind: RequestAuthentication
+    metadata:
+      name: reports
+      namespace: hr
+    spec:
+      selector:
+        matchLabels:
+          app: reports
+      jwtRules:
+        - issuer: https://id.example.test
+          jwksUri: https://id.example.test/keys
+    ---
+    apiVersion: security.istio.io/v1
+    kind: AuthorizationPolicy
+    metadata:
+      name: reports
+      namespace: hr
+    spec:
+      selector:
+        matchLabels:
+          app: reports
+      action: ALLOW
+      rules:
+        - from:
+            - source:
+                requestPrincipals: ["https://id.example.test/*"]
+          when:
+            - key: request.auth.claims[role]
+              values: ["auditor"]
+    EOF
+    ```
+
+    RequestAuthentication rejects invalid tokens (401); the AuthorizationPolicy requires a valid one with the claim, so requests without a token, or with another role, get 403.
+
+- id: ch68-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Cilium's mutual authentication is on. In namespace `bank`, Pods labelled `app: vault` should accept connections on TCP 8443 only from Pods labelled `app: teller`, and only once the two have authenticated each other. Show how you check that it works."
+  solution: |
+    ```bash
+    kubectl apply -f - <<'EOF'
+    apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: vault
+      namespace: bank
+    spec:
+      endpointSelector:
+        matchLabels:
+          app: vault
+      ingress:
+        - fromEndpoints:
+            - matchLabels:
+                app: teller
+          toPorts:
+            - ports:
+                - port: "8443"
+                  protocol: TCP
+          authentication:
+            mode: required
+    EOF
+    # In the agent on vault's node: the authenticated pair of identities
+    kubectl -n kube-system exec <cilium agent on vault's node> -c cilium-agent -- cilium-dbg bpf auth list
+    ```
+
+    A connection from teller then succeeds after about a second (its first SYN is dropped with `Authentication required` in Hubble), the agent's auth table lists vault's and teller's identities with type `spire`, and other Pods are dropped by the policy.

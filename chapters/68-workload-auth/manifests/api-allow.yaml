@@ -1,0 +1,18 @@
+# api: web's identity may GET /hostname and /echo.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: api
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: api}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/shop/sa/web"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/hostname", "/echo"]

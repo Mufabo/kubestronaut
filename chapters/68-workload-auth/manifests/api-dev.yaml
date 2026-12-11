@@ -1,0 +1,16 @@
+# api: anything from the namespace dev, on port 80.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: api-dev
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: api}
+  rules:
+    - from:
+        - source:
+            namespaces: ["dev"]
+      to:
+        - operation:
+            ports: ["80"]

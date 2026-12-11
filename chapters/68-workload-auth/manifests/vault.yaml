@@ -1,0 +1,36 @@
+# Cilium's mutual authentication: vault on kbook-worker2, teller and intruder
+# on kbook-worker. No sidecars.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vault
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: vault, namespace: vault, labels: {app: vault}}
+spec:
+  nodeName: kbook-worker2
+  containers:
+    - name: vault
+      image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+      args: ["netexec", "--http-port=8080"]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: teller, namespace: vault, labels: {app: teller}}
+spec:
+  nodeName: kbook-worker
+  containers:
+    - name: teller
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: intruder, namespace: vault, labels: {app: intruder}}
+spec:
+  nodeName: kbook-worker
+  containers:
+    - name: intruder
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]

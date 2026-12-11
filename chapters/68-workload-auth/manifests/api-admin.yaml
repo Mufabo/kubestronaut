@@ -1,0 +1,19 @@
+# api: /clientip for requests with a valid token whose groups claim has admin.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: api-admin
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: api}
+  rules:
+    - from:
+        - source:
+            requestPrincipals: ["https://auth.example.test/*"]
+      to:
+        - operation:
+            paths: ["/clientip"]
+      when:
+        - key: request.auth.claims[groups]
+          values: ["admin"]

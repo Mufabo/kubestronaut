@@ -1,0 +1,42 @@
+# Two more callers: tester in dev (in the mesh) and tester in legacy (no sidecar).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+  labels:
+    istio-injection: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: legacy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tester, namespace: dev}
+spec:
+  selector:
+    matchLabels: {app: tester}
+  template:
+    metadata:
+      labels: {app: tester}
+    spec:
+      containers:
+        - name: tester
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tester, namespace: legacy}
+spec:
+  selector:
+    matchLabels: {app: tester}
+  template:
+    metadata:
+      labels: {app: tester}
+    spec:
+      containers:
+        - name: tester
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]

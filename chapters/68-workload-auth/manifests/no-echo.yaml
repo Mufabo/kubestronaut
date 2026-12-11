@@ -1,0 +1,14 @@
+# api: nobody may call /echo.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: no-echo
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: api}
+  action: DENY
+  rules:
+    - to:
+        - operation:
+            paths: ["/echo"]
