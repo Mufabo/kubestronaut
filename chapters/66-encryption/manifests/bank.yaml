@@ -1,0 +1,131 @@
+# Chapter 66: a namespace in the Istio mesh (sidecars), with a client on
+# kbook-worker and two servers on kbook-worker2, and a client outside the mesh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bank
+  labels:
+    istio-injection: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  namespace: bank
+spec:
+  selector:
+    matchLabels:
+      app: client
+  template:
+    metadata:
+      labels:
+        app: client
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: kbook-worker
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: client
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accounts
+  namespace: bank
+spec:
+  selector:
+    matchLabels:
+      app: accounts
+  template:
+    metadata:
+      labels:
+        app: accounts
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: kbook-worker2
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: accounts
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: accounts
+  namespace: bank
+spec:
+  selector:
+    app: accounts
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger
+  namespace: bank
+spec:
+  selector:
+    matchLabels:
+      app: ledger
+  template:
+    metadata:
+      labels:
+        app: ledger
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: kbook-worker2
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: ledger
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8080"]
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+  namespace: bank
+spec:
+  selector:
+    app: ledger
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outsider
+  namespace: dev
+spec:
+  selector:
+    matchLabels:
+      app: outsider
+  template:
+    metadata:
+      labels:
+        app: outsider
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: kbook-worker
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: outsider
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]

@@ -1,0 +1,182 @@
+- id: ch66-q01
+  type: mcq
+  exams: [CKNE]
+  question: "Cilium encrypts Pod traffic with WireGuard. Which interface on each node does the encryption, and which UDP port carries the result between the nodes?"
+  choices:
+    - "`wg0`, UDP 51820"
+    - "`cilium_wg0`, UDP 51871"
+    - "`cilium_vxlan`, UDP 8472"
+    - "`cilium_host`, UDP 4500"
+  answer: B
+  explanation: "Cilium creates its own WireGuard device, `cilium_wg0`, and listens on UDP 51871 (not WireGuard's usual 51820). Firewalls between the nodes must allow that port. 8472 is the VXLAN port, which WireGuard wraps in tunnel mode."
+
+- id: ch66-q02
+  type: mcq
+  exams: [CKNE]
+  question: "A cluster runs Cilium in VXLAN tunnel mode with WireGuard on. What does `tcpdump -nn -i eth0` on a node show for a request from a Pod to a Pod on another node?"
+  choices:
+    - "VXLAN packets on UDP 8472 whose inner HTTP request is readable"
+    - "ESP packets with an SPI"
+    - "UDP packets between the two nodes on port 51871, with nothing readable inside"
+    - "Nothing: WireGuard traffic bypasses `eth0`"
+  answer: C
+  explanation: "The Pod's packet is first wrapped in VXLAN, then the VXLAN packet goes into `cilium_wg0` and leaves `eth0` as WireGuard (UDP 51871). A capture on `cilium_wg0` on the node still shows the VXLAN packet and its contents: WireGuard protects the wire between the nodes, not the node itself."
+
+- id: ch66-q03
+  type: mcq
+  exams: [CKNE]
+  question: "You turned WireGuard on with Helm and restarted the Cilium agents. `cilium-dbg status` on every node says `Encryption: Wireguard`, but a capture taken right away still shows a readable request inside VXLAN. What do you do?"
+  choices:
+    - "Capture again a minute or two later, and trust the capture rather than the status"
+    - "Delete every Pod: WireGuard only applies to Pods created after the restart"
+    - "Set `encryption.type=ipsec`, because WireGuard does not support tunnel mode"
+    - "Nothing: the status proves the traffic is encrypted"
+  answer: A
+  explanation: "The status shows the agent's configuration, not what crosses the wire. In this chapter's runs, Pod traffic kept crossing in plain text for a minute or more after the restart, then moved into WireGuard without any other change. Only a capture proves encryption; strict mode can drop such unencrypted packets instead of sending them."
+
+- id: ch66-q04
+  type: mcq
+  exams: [CKNE]
+  question: "What does `encryption.nodeEncryption=true` add to Cilium's WireGuard encryption, and which nodes does it leave out by default?"
+  choices:
+    - "Encryption of Pod traffic on the same node; no nodes are left out"
+    - "IPsec as a fallback; the worker nodes"
+    - "Encryption of DNS lookups; nodes without a Pod CIDR"
+    - "Encryption of the nodes' own traffic to each other (host network); nodes labelled `node-role.kubernetes.io/control-plane`"
+  answer: D
+  explanation: "Without it, traffic between the nodes' own network namespaces (hostNetwork Pods, the kubelet, anything on the host) crosses as it is. With it, that traffic goes through WireGuard too, except to and from control-plane nodes, which `node-encryption-opt-out-labels` excludes by default."
+
+- id: ch66-q05
+  type: mcq
+  exams: [CKNE]
+  question: "The Secret `cilium-ipsec-keys` holds `3+ rfc4106(gcm(aes)) 5c6c...e2 128`. What is the `3`, and how do you rotate the key?"
+  choices:
+    - "The key ID (SPI); write a new key with the ID raised by one, such as `4+`, and Cilium uses both until the old one expires"
+    - "The number of nodes; add one for each new node"
+    - "The key's lifetime in days; Cilium rotates it by itself"
+    - "The IPsec protocol version; rotation needs a new Cilium release"
+  answer: A
+  explanation: "The first field is the key ID, carried in every ESP packet as the SPI. Patching the Secret with a higher ID makes the agents install the new key next to the old one (Keys in use doubles) and remove the old key after the rotation duration (5 minutes by default). The `+` derives a separate key per pair of nodes."
+
+- id: ch66-q06
+  type: mcq
+  exams: [CKNE]
+  question: "With Cilium's IPsec on, `tcpdump -nn -A -i eth0` on the node that receives a request shows ESP packets, and then VXLAN packets in which the reply's text is readable. What is happening?"
+  choices:
+    - "Half of the traffic is not encrypted"
+    - "The capture filter is wrong; ESP is never visible on `eth0`"
+    - "The kernel decrypts incoming ESP and the decrypted packet passes `eth0` again, so tcpdump sees both; outgoing packets are ESP only"
+    - "IPsec only encrypts requests, not replies"
+  answer: C
+  explanation: "IPsec is done by the kernel's xfrm layer on the same interface, so a capture on the receiving node shows each incoming packet twice. Filter on `esp`, or capture on the sending node, to see what crosses the wire."
+
+- id: ch66-q07
+  type: mcq
+  exams: [CKNE]
+  question: "A cluster ran Cilium with IPsec, which was then turned off and replaced by WireGuard. Now Pods on different nodes cannot reach each other, and `ip xfrm policy` on a node shows `dir out action block` with `mark 0xe00/0xf00`. Why?"
+  choices:
+    - "WireGuard and VXLAN cannot be combined"
+    - "IPsec left its catch-all block policy on the nodes, and WireGuard marks its own packets with `0xe00`, so the kernel drops them"
+    - "The IPsec Secret still exists, so the agents use IPsec"
+    - "The block policy is WireGuard's own; it drops traffic until the first handshake"
+  answer: B
+  explanation: "The policy keeps unencrypted packets from leaking while IPsec is on, and turning IPsec off does not remove it. WireGuard's device uses the same mark (`wg show` prints `fwmark: 0xe00`), so its packets match the policy. This book's lab builds a new cluster when it finds IPsec's leftovers."
+
+- id: ch66-q08
+  type: mcq
+  exams: [CKNE]
+  question: "Istio is installed with sidecars in namespace `bank`, and no PeerAuthentication exists. A Pod without a sidecar in namespace `dev` calls a service in `bank`. What happens?"
+  choices:
+    - "The connection is refused: the mesh requires mutual TLS"
+    - "The request is upgraded to mutual TLS by the server's sidecar"
+    - "The request is answered, but only on port 15006"
+    - "The request is answered in plain text: the default mode, `PERMISSIVE`, accepts both"
+  answer: D
+  explanation: "In PERMISSIVE mode a sidecar accepts mutual TLS from other sidecars and plain text from everyone else, so the mesh can be adopted one workload at a time. Sidecar-to-sidecar traffic still uses mutual TLS automatically. A PeerAuthentication with `mode: STRICT` makes the sidecars refuse plain text."
+
+- id: ch66-q09
+  type: mcq
+  exams: [CKNE]
+  question: "Namespace `bank` has a PeerAuthentication `default` with `mode: STRICT`. Another PeerAuthentication selects `app: ledger` with `mode: STRICT` and `portLevelMtls` port 8080 `DISABLE`. ledger listens on 8080. What applies to ledger's traffic?"
+  choices:
+    - "Plain text on port 8080: the workload's port-level setting overrides everything above it"
+    - "STRICT: the namespace-wide policy always wins"
+    - "STRICT, because the workload policy's own mode is STRICT"
+    - "The policies conflict, so istiod rejects the second one"
+  answer: A
+  explanation: "The most specific setting wins: a port-level mode beats the workload's mode, which beats the namespace's, which beats the mesh-wide one. `istioctl x describe pod` shows the effective mode, port by port."
+
+- id: ch66-q10
+  type: mcq
+  exams: [CKNE]
+  question: "How can a server behind an Istio sidecar tell that a request arrived over mutual TLS, and from whom?"
+  choices:
+    - "The request's source IP is the client sidecar's port 15001"
+    - "The `Host` header ends in `.mtls`"
+    - "The sidecar adds `X-Forwarded-Client-Cert`, with the client's SPIFFE ID, such as `spiffe://cluster.local/ns/bank/sa/default`"
+    - "It cannot: mutual TLS ends in the client's sidecar"
+  answer: C
+  explanation: "When mutual TLS was used, the receiving sidecar passes the client certificate's identity to the application in X-Forwarded-Client-Cert. The SPIFFE ID names the trust domain, namespace, and service account; requests in plain text arrive without the header."
+
+- id: ch66-q11
+  type: mcq
+  exams: [CKNE]
+  question: "Which statement about Cilium's WireGuard compared with Istio's mutual TLS is true?"
+  choices:
+    - "WireGuard authenticates each workload's service account"
+    - "WireGuard does not encrypt traffic between two Pods on the same node; mutual TLS between sidecars does"
+    - "Mutual TLS also encrypts the traffic of Pods without a sidecar"
+    - "Running both is impossible, because each needs port 15008"
+  answer: B
+  explanation: "WireGuard encrypts between nodes, with one key per node, so traffic that never leaves a node stays as it is, and no workload identity is checked. Mutual TLS runs between the two workloads' proxies wherever they are, and checks their identities. Both can run together: the mesh's TLS then travels inside WireGuard."
+
+- id: ch66-q12
+  type: task
+  exams: [CKNE]
+  prompt: "A cluster runs Cilium (installed with Helm) without encryption. Turn on WireGuard for Pod traffic, then prove with `tcpdump` that a request between Pods on two nodes is encrypted on the wire."
+  solution: |
+    ```bash
+    helm upgrade cilium cilium --repo https://helm.cilium.io --version 1.20.5 --namespace kube-system \
+      --reuse-values --set encryption.enabled=true --set encryption.type=wireguard
+    kubectl -n kube-system rollout restart daemonset/cilium
+    kubectl -n kube-system rollout status daemonset/cilium
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg encrypt status
+    # from a Pod with the host's network on one node (or the node itself), while a request runs:
+    tcpdump -nn -i eth0 'udp port 51871 or udp port 8472'
+    ```
+
+    Only packets on UDP 51871 between the two nodes, and none on 8472 with a readable request, prove it. Give it a minute or two after the restart before you trust the capture.
+
+- id: ch66-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Cilium encrypts with IPsec using key ID 3. Rotate the key, and show that the agents picked up the new one."
+  solution: |
+    ```bash
+    kubectl -n kube-system patch secret cilium-ipsec-keys \
+      -p "{\"stringData\": {\"keys\": \"4+ rfc4106(gcm(aes)) $(head -c 20 /dev/urandom | xxd -p -c 64) 128\"}}"
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg encrypt status
+    ```
+
+    Keys in use doubles while the old and the new key are both installed, and within a minute or two the ESP packets carry SPI 4. After the rotation duration (5 minutes by default) the old key is removed and Keys in use drops back. Errors should not keep growing.
+
+- id: ch66-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Namespace `pay` has Istio sidecars. Make its workloads accept only mutual TLS, and show that a client outside the mesh is refused while one in the mesh still gets answers with its identity."
+  solution: |
+    ```bash
+    kubectl -n pay apply -f - <<'EOF'
+    apiVersion: security.istio.io/v1
+    kind: PeerAuthentication
+    metadata:
+      name: default
+    spec:
+      mtls:
+        mode: STRICT
+    EOF
+    kubectl -n dev exec deploy/outsider -- curl -s -m 3 http://checkout.pay/; echo "exit $?"
+    kubectl -n pay exec deploy/client -- curl -s "http://checkout.pay/header?key=X-Forwarded-Client-Cert"
+    ```
+
+    The outsider's connection is reset (curl exit 56). The mesh client's request arrives with `URI=spiffe://cluster.local/ns/pay/sa/...` in X-Forwarded-Client-Cert. `istioctl x describe pod` on a `pay` Pod shows the effective mode, STRICT.

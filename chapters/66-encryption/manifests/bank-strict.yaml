@@ -1,0 +1,9 @@
+# Chapter 66: every workload in bank accepts only mutual TLS.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: bank
+spec:
+  mtls:
+    mode: STRICT

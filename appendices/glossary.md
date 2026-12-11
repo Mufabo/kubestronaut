@@ -116,6 +116,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Envoy**: an open-source layer 7 proxy; Cilium runs it as the DaemonSet `cilium-envoy` for the Gateway API, and Istio uses it for gateways, sidecars, and waypoints. (57)
 - **Ephemeral container**: an extra container that `kubectl debug` adds to a running Pod, in its namespaces, for debugging; it stays until the Pod is deleted. (52)
 - **Ephemeral port**: a random port the kernel picks for the client end of a connection. (42)
+- **ESP** (Encapsulating Security Payload): the IPsec protocol (IP protocol 50) that carries an encrypted packet with a new IP header and an SPI. (66)
 - **Established**: a TCP connection whose handshake has completed (`ESTAB` in `ss`); also a conntrack state. (42, 46)
 - **Ethernet**: the link-layer protocol of almost every wired network and every Kubernetes node. (39)
 - **External processing (`ext_proc`)**: an Envoy filter that sends a request's headers and body to an outside gRPC service, which can change the request or the routing before Envoy forwards it. (63)
@@ -184,6 +185,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **IPAM** (IP Address Management): handing out addresses from a range; in Kubernetes, giving each node a Pod subnet and each Pod an address. (40, 45)
 - **IPAM plugin**: a CNI plugin that only chooses addresses (for example `host-local`), called by the main plugin through its `ipam` section. (48)
 - **`ipBlock`** (NetworkPolicy): a peer given as a CIDR with optional `except` ranges, meant for addresses outside the cluster; on Cilium it never matches Pods, and by default not nodes or the API server. (64)
+- **IPsec**: the standard for encrypting IP packets, built into the Linux kernel (xfrm); Cilium can use it for transparent encryption between the nodes, with a shared key in the Secret `cilium-ipsec-keys`. (66)
 - **iptables**: the classic tool for netfilter rules; today usually iptables-nft, which stores them as nftables tables. (41, 46)
 - **IPv4 / IPv6**: 32-bit / 128-bit Internet Protocol addresses. (40)
 - **IPVS** (IP Virtual Server): the Linux kernel's built-in layer 4 load balancer; kube-proxy's `ipvs` mode, deprecated since Kubernetes v1.35. (54)
@@ -259,6 +261,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **`NetworkReady=false`**: the node condition message the runtime reports while it has no working CNI configuration; the node stays `NotReady`. (48)
 - **nftables**: the successor of iptables, with the `nft` command. (46)
 - **Node CIDR mask size**: the prefix length of the range the controller manager gives each node from the cluster CIDR (`--node-cidr-mask-size`, `/24` by default for IPv4). (50)
+- **Node encryption** (Cilium): the WireGuard option `encryption.nodeEncryption` that also encrypts traffic between the nodes' own addresses; nodes with an opt-out label (by default the control plane) are left out. (66)
 - **NodeLocal DNSCache**: a caching DNS server on every node (a DaemonSet on a link-local address), so Pods' queries skip the DNAT and conntrack of the `kube-dns` Service. (56)
 - **NodePort Service**: a Service that also opens the same port (30000 to 32767) on every node's address. (53)
 - **nsenter**: runs a command inside the namespaces of another process, for example a container's network namespace (`-n`). (52)
@@ -279,6 +282,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Path MTU discovery**: senders learning the smallest MTU on a path from ICMP "fragmentation needed" messages. (45)
 - **Payload**: the data a packet carries, after its header. (38)
 - **Peer** (NetworkPolicy): one item in a rule's `from` or `to` list: a `podSelector`, a `namespaceSelector`, both together (AND), or an `ipBlock`; separate items are alternatives (OR). (64)
+- **PeerAuthentication** (Istio): the resource that sets whether workloads accept mutual TLS only (`STRICT`), also plain text (`PERMISSIVE`, the default), or plain text only (`DISABLE`), for the mesh, a namespace, workloads, or single ports. (66)
 - **Plugin** (CoreDNS): one job in answering a query (`kubernetes`, `forward`, `cache`, `hosts`, `rewrite`, `log`, ...); a server block chains them. (56)
 - **Pod**: Kubernetes' unit of scheduling; one network namespace shared by its containers. (45)
 - **Pod CIDR**: the address range a cluster's Pods are given, split into one subnet per node. (40)
@@ -345,12 +349,14 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **SNI** (Server Name Indication): the host name a TLS client sends unencrypted in its ClientHello. (44)
 - **Socket**: the kernel's handle for one end of network communication, identified by address and port. (42)
 - **Socket-level load balancing** (socket LB): choosing a Service's backend when a program connects (or sends a UDP datagram), so its packets carry the backend's address from the first one on; Cilium's kube-proxy replacement does this. (54)
+- **SPI** (Security Parameter Index): the number in every ESP packet that tells the receiver which key to decrypt it with; in Cilium it is the key ID from `cilium-ipsec-keys`. (66)
 - **SPIFFE** (Secure Production Identity Framework for Everyone): a standard for workload identities; in Istio a SPIFFE ID has the form `spiffe://<trust domain>/ns/<namespace>/sa/<service account>` and is carried in the workload's mTLS certificate. (61)
 - **SRV**: DNS record that names the host and port of a service. (43)
 - **Stateful** (filtering): remembering connections, so that replies to an allowed connection pass without a rule of their own. (64)
 - **Static IPAM**: the `static` IPAM plugin; with the `ips` capability, each Pod names its own address. (51)
 - **Status code** (HTTP): the three-digit result of a request: 2xx success, 3xx redirect, 4xx client error, 5xx server error. (44)
 - **Streaming** (LLM): sending the generated tokens as they are produced, as server-sent events (`data: ...` lines), instead of one response at the end. (63)
+- **Strict mode** (Cilium encryption): settings that make Cilium drop Pod traffic that would cross between the nodes unencrypted instead of sending it. (66)
 - **Stub domain**: a zone whose queries a DNS server forwards to a server of your choice; in CoreDNS, a server block with `forward`. (56)
 - **Stub resolver**: the resolver library inside programs; sends questions to a recursive resolver. (43)
 - **Subnet**: a range of addresses that share a network part, written as `10.0.4.0/24`. (40)
@@ -379,6 +385,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Traffic distribution** (`trafficDistribution`): a Service's preference for nearby endpoints: `PreferSameZone` or `PreferSameNode`, falling back to the others. (55)
 - **Traffic policy** (`externalTrafficPolicy`, `internalTrafficPolicy`): `Cluster` (any endpoint) or `Local` (only endpoints on the receiving node; keeps the client's address for external traffic). (55)
 - **Traffic splitting**: sending a set share of requests to each of several backends, by weight. (57)
+- **Transparent encryption**: encryption done by the network below the workloads (for example by the CNI plugin on each node), without the applications knowing or taking part. (66)
 - **Transport layer**: the TCP/IP layer that picks the program on a host by port (TCP, UDP). (38)
 - **TTL** (time to live): in IP, a hop counter that each router lowers by one; in DNS, how long an answer may be cached. (41, 43)
 - **Tunnel mode**: a CNI routing mode in which Pod packets between nodes are wrapped in an overlay (VXLAN or Geneve), so the underlay sees only node addresses. (49)
@@ -407,10 +414,13 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Waypoint** (Istio ambient): an Envoy proxy for a namespace or service account, deployed as a Gateway of class `istio-waypoint`, that applies layer 7 rules. (61)
 - **Well-known port**: a port below 1024 with an agreed use, such as 22 (SSH), 53 (DNS), 80 (HTTP), 443 (HTTPS). (42)
 - **Whereabouts**: a cluster-wide IPAM plugin that keeps its leases in the Kubernetes API. (51)
+- **WireGuard**: a VPN protocol in the Linux kernel in which peers that know each other's public keys exchange encrypted UDP packets; Cilium uses it on the interface `cilium_wg0`, UDP port 51871. (66)
 
 ## X
 
+- **X-Forwarded-Client-Cert** (XFCC): the request header in which an Istio sidecar passes the identity from the client's certificate to the application, after mutual TLS. (66)
 - **X-Forwarded-For**: an HTTP header in which proxies record the client's address, because the backend's connection comes from the proxy. (57)
+- **xfrm** (transform): the Linux kernel's IPsec framework: policies say which packets to encrypt, states hold the keys (`ip xfrm policy`, `ip xfrm state`). (66)
 
 ## Z
 

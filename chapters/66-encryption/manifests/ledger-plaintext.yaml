@@ -1,0 +1,12 @@
+# Chapter 66: ledger alone accepts only plain text, overriding the namespace.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: ledger
+  namespace: bank
+spec:
+  selector:
+    matchLabels:
+      app: ledger
+  mtls:
+    mode: DISABLE
