@@ -1,0 +1,21 @@
+# Grafana for Chapter 69's walkthrough: anyone who reaches it is an admin
+# (fine for a lab, never elsewhere), and Prometheus is its data source.
+grafana.ini:
+  auth.anonymous:
+    enabled: true
+    org_role: Admin
+  auth:
+    disable_login_form: true
+persistence:
+  enabled: false
+testFramework:
+  enabled: false
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        url: http://prometheus-server.monitoring
+        isDefault: true

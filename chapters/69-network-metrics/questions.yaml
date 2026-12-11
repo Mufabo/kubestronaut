@@ -1,0 +1,182 @@
+- id: ch69-q01
+  type: mcq
+  exams: [CKNE]
+  question: "Which of these shows saturation of a network path, rather than its traffic, errors, or latency?"
+  choices:
+    - "The number of requests per second the path carries"
+    - "The share of responses with a 5xx status"
+    - "TCP retransmissions rising on the clients that use the path"
+    - "The median (p50) request duration"
+  answer: C
+  explanation: "Saturation is how close a path is to full. Retransmissions rise when packets are lost in queues that overflow, before requests start failing. Requests per second are traffic, the 5xx share is errors, and the median duration is latency (and hides the slow tail that p99 shows)."
+
+- id: ch69-q02
+  type: mcq
+  exams: [CKNE]
+  question: "After Hubble's metrics are switched on, a Prometheus installed from the community Helm chart starts collecting them without any change to its configuration. Why?"
+  choices:
+    - "The Cilium agents push their metrics to every Prometheus they find in the cluster"
+    - "The chart's scrape configuration scrapes the endpoints of every Service annotated `prometheus.io/scrape: \"true\"`, and the Service `hubble-metrics` carries that annotation with port 9965"
+    - "Prometheus reads the flows from Hubble Relay and counts them itself"
+    - "The kubelet forwards each Pod's metrics to Prometheus"
+  answer: B
+  explanation: "Prometheus pulls: it scrapes targets it discovers through the Kubernetes API. The `prometheus.io/*` annotations are a convention the chart's scrape configuration follows, not a Kubernetes feature, and the Cilium chart annotates `hubble-metrics` (Step 2). A Prometheus Operator setup ignores the annotations and needs a ServiceMonitor instead."
+
+- id: ch69-q03
+  type: mcq
+  exams: [CKNE]
+  question: "Prometheus shows `hubble_drop_total{reason=\"POLICY_DENIED\", source_app=\"stranger\"} 112`. What does the 112 mean?"
+  choices:
+    - "112 packets from stranger were dropped by policy since that Cilium agent started; `rate()` turns it into drops per second"
+    - "112 packets were dropped in the last scrape interval"
+    - "112 drops per second right now"
+    - "stranger has been dropped for 112 seconds"
+  answer: A
+  explanation: "A counter only goes up, from zero at the program's start, so its value alone says little. `rate(hubble_drop_total[1m])` gives the average increase per second over the last minute, and handles the reset when the agent restarts."
+
+- id: ch69-q04
+  type: mcq
+  exams: [CKNE]
+  question: "`api` runs three Pods. Which query gives its total request rate over the last 2 minutes from Hubble's HTTP metrics?"
+  choices:
+    - "`rate(sum(hubble_http_requests_total{destination_workload=\"api\"})[2m])`"
+    - "`sum(hubble_http_requests_total{destination_workload=\"api\"})`"
+    - "`rate(hubble_http_requests_total{destination_workload=\"api\"})`"
+    - "`sum(rate(hubble_http_requests_total{destination_workload=\"api\"}[2m]))`"
+  answer: D
+  explanation: "Rate each series first, then add them up. A sum of counters is not a counter: when one agent restarts, its part falls to zero and `rate()` of the sum misreads the drop. The bare sum is a total since the agents started, and `rate()` needs a range like `[2m]`."
+
+- id: ch69-q05
+  type: mcq
+  exams: [CKNE]
+  question: "`histogram_quantile(0.99, sum by (destination_workload) (rate(istio_request_duration_milliseconds_bucket[2m])))` returns nothing, although the bucket series exist. What is wrong?"
+  choices:
+    - "`histogram_quantile()` only works on `_sum` and `_count`"
+    - "The `sum by` drops the `le` label, so there are no buckets left to estimate the percentile from"
+    - "0.99 must be written as 99"
+    - "Istio's histograms are in seconds, not milliseconds"
+  answer: B
+  explanation: "Each bucket series is told apart by `le`, its upper bound. The aggregation must keep it: `sum by (le, destination_workload) (...)`. The percentile is then interpolated inside the bucket where it falls (Step 3)."
+
+- id: ch69-q06
+  type: mcq
+  exams: [CKNE]
+  question: "Hubble's metrics include `httpV2`, and `hubble observe` shows TCP flows to the workload `orders`, but `hubble_http_requests_total` has no series for `orders`. What is the most likely reason?"
+  choices:
+    - "Prometheus scrapes too rarely to see HTTP"
+    - "`orders` speaks HTTP/2, which Hubble cannot count"
+    - "No CiliumNetworkPolicy with HTTP rules selects `orders`, so its requests never go through Cilium's HTTP proxy, and only the proxy sees them as HTTP"
+    - "The `httpV2` metric only counts requests that leave the cluster"
+  answer: C
+  explanation: "The datapath sees packets; requests, methods, and status codes are seen only by the proxy, which handles traffic that an L7 rule sends to it. DNS metrics work the same way, with DNS rules. A rule like `http: [{}]` allows every request and still sends them through the proxy."
+
+- id: ch69-q07
+  type: mcq
+  exams: [CKNE]
+  question: "Hubble's drop metric has `labelsContext=source_workload,destination_workload`. Drops at `api` show `source_workload` for some clients and an empty value for others. What explains it, and what label is filled for all of them?"
+  choices:
+    - "The drop is recorded on api's node, which knows the owners of its own Pods but not of Pods on other nodes; `source_app`, from the client's security identity, is known everywhere"
+    - "The clients without a workload are bare Pods; `source_pod` is empty for them too"
+    - "The empty ones were not dropped; use `source_ip` instead"
+    - "Prometheus removes labels it finds too long; raise its label limit"
+  answer: A
+  explanation: "In this book's cluster, the server's agent filled `source_workload` only for clients on its own node (Step 3 uses `source_app` for this reason). The `app` label is part of the Pod's identity, which every agent knows, and `source_pod` is filled too."
+
+- id: ch69-q08
+  type: mcq
+  exams: [CKNE]
+  question: "Both the client and the server run Istio sidecars. `sum(rate(istio_requests_total{destination_workload=\"catalog\"}[1m]))` gives twice the request rate that `catalog`'s own log shows. Why?"
+  choices:
+    - "Each request is retried once by the sidecar"
+    - "The sidecar counts the request and the response separately"
+    - "Prometheus scrapes each sidecar twice"
+    - "Both sidecars report every request, once with `reporter=\"source\"` and once with `reporter=\"destination\"`"
+  answer: D
+  explanation: "Every request between two sidecars is counted by both. Filter on one reporter in every query; `destination` counts what the server received (Step 6)."
+
+- id: ch69-q09
+  type: mcq
+  exams: [CKNE]
+  question: "For the same workload, the p99 duration with `reporter=\"source\"` is higher than with `reporter=\"destination\"`. Why?"
+  choices:
+    - "The source reporter uses seconds and the destination milliseconds"
+    - "The client's sidecar measures from sending the request to getting the response, which adds the network and the server's sidecar to the time spent in the server"
+    - "The destination reporter only counts successful requests"
+    - "The two sidecars use different buckets, so one of them is wrong"
+  answer: B
+  explanation: "The destination's sidecar measures the time the request spent in the server; the source's measures the whole trip from the client's side. The difference is what the path between them adds, which is what a network check wants to see."
+
+- id: ch69-q10
+  type: mcq
+  exams: [CKNE]
+  question: "You run `helm upgrade cilium ... --reuse-values --set hubble.metrics.enabled=null` to switch Hubble's metrics off, and restart the agents. What happens?"
+  choices:
+    - "The metrics are off and the Service `hubble-metrics` is removed"
+    - "Helm refuses `null` for a list"
+    - "The release keeps the old list, so the metrics stay on; `--set-json 'hubble.metrics.enabled=[]'` switches them off"
+    - "Only the HTTP metrics stay on"
+  answer: C
+  explanation: "In this book's cluster, the rendered configuration still had the metrics after the `null` upgrade. An empty list renders no `hubble-metrics` setting and no Service; then restart the agents so they read it."
+
+- id: ch69-q11
+  type: mcq
+  exams: [CKNE]
+  question: "A client Pod's requests sometimes take two seconds, and you suspect lost packets. Where are the retransmissions of its TCP connections counted?"
+  choices:
+    - "In the TCP counters of the Pod's own network namespace: `kubectl exec` into it and run `nstat -az TcpRetransSegs`"
+    - "In `hubble_tcp_flags_total`, as the flag `RETRANSMIT`"
+    - "In the node exporter's `node_netstat_Tcp_RetransSegs` for the Pod's node"
+    - "In `istio_requests_total` with `response_code=\"0\"`"
+  answer: A
+  explanation: "Each network namespace has its own TCP stack and counters, and the Pod's connections are in the Pod's. The node exporter reads the node's namespace, so it counts the node's own connections. Hubble counts the flags SYN, SYN-ACK, FIN, and RST, not retransmissions (Step 5)."
+
+- id: ch69-q12
+  type: task
+  exams: [CKNE]
+  prompt: "Prometheus (Service `prometheus-server` in namespace `monitoring`) scrapes the Istio sidecars in namespace `store`. Write a query that returns, for each destination workload in `store`, the share of requests answered with a 5xx code over the last 5 minutes, counted once per request, as one series per workload labelled `destination_workload`."
+  solution: |
+    ```bash
+    kubectl -n monitoring port-forward service/prometheus-server 9090:80 >/dev/null &
+    curl -s localhost:9090/api/v1/query --data-urlencode 'query=
+      sum by (destination_workload) (rate(istio_requests_total{reporter="destination", destination_workload_namespace="store", response_code=~"5.."}[5m]))
+      /
+      sum by (destination_workload) (rate(istio_requests_total{reporter="destination", destination_workload_namespace="store"}[5m]))' | jq '.data.result'
+    ```
+
+    `reporter="destination"` counts each request once. A workload with no 5xx at all has no series on the left side and is left out of the result; add `or (0 * sum by (destination_workload) (...))` if it should show 0.
+
+- id: ch69-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Cilium (Helm release `cilium` in `kube-system`, chart version 1.20.5) has no Hubble metrics yet. Turn on the `drop` and `httpV2` metrics, labelled with the source's namespace and app and the destination's namespace and workload, without changing any other setting, and show the drops per second by reason and source app."
+  solution: |
+    ```bash
+    cat > hubble-metrics.yaml <<'EOF'
+    hubble:
+      metrics:
+        enabled:
+          - "drop:labelsContext=source_namespace,source_app,destination_namespace,destination_workload"
+          - "httpV2:labelsContext=source_namespace,source_app,destination_namespace,destination_workload"
+    EOF
+    helm upgrade cilium cilium --repo https://helm.cilium.io --version 1.20.5 -n kube-system --reuse-values -f hubble-metrics.yaml
+    kubectl -n kube-system rollout restart daemonset/cilium
+    kubectl -n kube-system rollout status daemonset/cilium
+    curl -s localhost:9090/api/v1/query --data-urlencode 'query=sum by (reason, source_app) (rate(hubble_drop_total[1m]))' | jq '.data.result'
+    ```
+
+    A values file keeps the commas in `labelsContext` away from `--set`, which splits lists at commas. `--reuse-values` keeps the rest of the release; the agents read the new setting only when they restart.
+
+- id: ch69-q14
+  type: task
+  exams: [CKNE]
+  prompt: "In namespace `pay` (Istio sidecars), Prometheus has `istio_requests_total` for the workload `ledger` only with `reporter=\"source\"`. Find out why and fix it."
+  solution: |
+    ```bash
+    kubectl -n pay get pods -l app=ledger -o jsonpath='{.items[0].metadata.annotations}'; echo
+    kubectl -n pay get deployment ledger -o jsonpath='{.spec.template.metadata.annotations}'; echo
+    kubectl -n pay patch deployment ledger --type=json \
+      -p '[{"op": "remove", "path": "/spec/template/metadata/annotations/prometheus.io~1scrape"}]'
+    kubectl -n pay rollout status deployment/ledger
+    ```
+
+    The Pod template sets `prometheus.io/scrape: "false"`, and the injector keeps an annotation that is already there, so Prometheus never scrapes `ledger`'s sidecar; only its callers report its requests. Without the annotation, the injector adds `scrape: "true"`, port 15020, and path `/stats/prometheus`. Then `sum by (reporter) (rate(istio_requests_total{destination_workload="ledger"}[1m]))` shows both reporters.

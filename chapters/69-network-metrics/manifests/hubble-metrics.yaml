@@ -1,0 +1,9 @@
+# Hubble metrics for Chapter 69's walkthrough: helm upgrade cilium ... --reuse-values -f hubble-metrics.yaml
+hubble:
+  metrics:
+    enabled:
+      - "dns:labelsContext=source_namespace,source_app"
+      - "drop:labelsContext=source_namespace,source_app,destination_namespace,destination_workload"
+      - "tcp:labelsContext=source_namespace,source_app,destination_namespace,destination_workload"
+      - flow
+      - "httpV2:labelsContext=source_namespace,source_app,destination_namespace,destination_workload"

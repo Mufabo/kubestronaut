@@ -318,7 +318,7 @@ tasks are written as `CH/Task N`.
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Analyzing Network Health Using Metrics | 69 | | none | planned |
+| Analyzing Network Health Using Metrics | 69 | 69/Task 1–5; ch69-q01…q14 | 42 (TCP), 52 (retransmissions); 58 (Hubble flows and drops); 61 (Istio sidecars); 65 (Cilium's HTTP rules) | drafted |
 | Troubleshooting End-to-End Network Performance with Tracing | 70 | | 41 (traceroute, mtr in the walkthrough) | planned |
 | Auditing Traffic with Logs | 71 | | 38/Task 3–4 (captures as a record of traffic) | planned |
 
