@@ -1,0 +1,20 @@
+# Chapter 67 walkthrough: the Gateway connects to ledger's https port with TLS,
+# checks its certificate against the CA in the ConfigMap example-ca, and
+# expects the name ledger.shop.svc.cluster.local (also sent as SNI).
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: ledger
+  namespace: shop
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: ledger
+      sectionName: https
+  validation:
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: example-ca
+    hostname: ledger.shop.svc.cluster.local

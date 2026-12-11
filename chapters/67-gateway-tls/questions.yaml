@@ -1,0 +1,224 @@
+- id: ch67-q01
+  type: mcq
+  exams: [CKNE]
+  question: "A Gateway has one listener with `protocol: HTTPS` and `tls.mode: Terminate` for `shop.example.test`. Where is the TLS of a client's request decrypted, and what does the backend receive?"
+  choices:
+    - "In the backend Pod; the Gateway forwards the encrypted stream"
+    - "In the node's kernel; the backend receives the request over WireGuard"
+    - "In the Gateway's proxy; the backend receives plain HTTP unless a BackendTLSPolicy adds TLS again"
+    - "In the client's sidecar; the backend receives mutual TLS"
+  answer: C
+  explanation: "Terminate means the Gateway's proxy (Cilium's Envoy here) holds the certificate and key from the listener's Secret, completes the handshake, and reads the request so the HTTPRoute can match it. It then opens a new connection to the backend, which is plain HTTP unless a BackendTLSPolicy tells it to use TLS for that Service port."
+
+- id: ch67-q02
+  type: mcq
+  exams: [CKNE]
+  question: "A listener refers to the Secret `shop-tls`, which does not exist yet. What does the Gateway's status show for that listener?"
+  choices:
+    - "`ResolvedRefs=False` with reason `InvalidCertificateRef`, and the listener is not Programmed"
+    - "`Accepted=True` and `Programmed=True`; the Gateway serves a self-signed certificate until the Secret appears"
+    - "Nothing: certificate references are only checked when a client connects"
+    - "`ResolvedRefs=False` with reason `RefNotPermitted`"
+  answer: A
+  explanation: "The Gateway controller checks each listener's `certificateRefs` when it reconciles. A missing Secret gives `ResolvedRefs=False/InvalidCertificateRef`, `Accepted=False`, and `Programmed=False`, as Step 2 showed right after the Gateway was created. `RefNotPermitted` is the reason for a Secret in another namespace without a ReferenceGrant."
+
+- id: ch67-q03
+  type: mcq
+  exams: [CKNE]
+  question: "cert-manager runs with its Gateway API support on. A Gateway carries the annotation `cert-manager.io/cluster-issuer: example-ca`. For which of its listeners does cert-manager create a Certificate?"
+  choices:
+    - "For every listener, including TLS passthrough listeners"
+    - "For listeners with `tls.mode: Terminate`, a `hostname`, and a Secret in the Gateway's own namespace"
+    - "Only for the first listener on port 443"
+    - "None: the annotation only works on Ingress objects"
+  answer: B
+  explanation: "The certificate-shim reads each listener: it needs a hostname (the certificate's DNS name), Terminate mode (a passthrough listener has no certificate), and a `certificateRefs` Secret in the Gateway's namespace. In Step 3 it made nothing for the listener whose Secret was in `certs`: that namespace manages its own certificate. The feature has to be switched on (`config.gatewayAPI.enabled` in the Helm chart)."
+
+- id: ch67-q04
+  type: mcq
+  exams: [CKNE]
+  question: "A Gateway in namespace `shop` refers to the Secret `admin-tls` in namespace `certs`. The listener's status says `RefNotPermitted`. Where does the ReferenceGrant go, and what should it name?"
+  choices:
+    - "In `shop`: from Secrets in `certs` to Gateways"
+    - "In `kube-system`: from all namespaces to all Secrets"
+    - "In `certs`: from Gateways in `shop`, to the Secret `admin-tls` by name"
+    - "No grant is needed; add `namespace: certs` to the listener's `allowedRoutes`"
+  answer: C
+  explanation: "A ReferenceGrant always lives in the namespace being referred to, so its owner decides who may use its objects. `from` names the referring kind and namespace (Gateways in `shop`), `to` the kind referred to (Secret). With `name: admin-tls` only that Secret is shared; without it, every Secret in `certs` would be."
+
+- id: ch67-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A team wants the Gateway to route `vault.example.test` by name but never see the decrypted traffic: the vault Pods hold their own certificate. What do they configure?"
+  choices:
+    - "A listener with `protocol: TLS` and `tls.mode: Passthrough`, and a TLSRoute to the vault Service"
+    - "An HTTPS listener with the vault Pods' Secret, and an HTTPRoute"
+    - "An HTTPS listener and a BackendTLSPolicy for the vault Service"
+    - "A TCP listener on port 443 and an HTTPRoute"
+  answer: A
+  explanation: "In passthrough mode the Gateway only reads the SNI from the TLS ClientHello and forwards the encrypted stream to the backend selected by the TLSRoute; the handshake is between the client and the vault Pod. Step 4 proved it by comparing serial numbers. An HTTPS listener (with or without a BackendTLSPolicy) decrypts at the Gateway."
+
+- id: ch67-q06
+  type: mcq
+  exams: [CKNE]
+  question: "A client asks a Gateway for `other.example.test` over TLS. The Gateway has HTTPS listeners only for `shop.example.test` and `admin.example.test` on port 443. What happens on Cilium's Gateway?"
+  choices:
+    - "The Gateway serves the first listener's certificate, and the client reports a name mismatch"
+    - "The Gateway answers `404 Not Found` over TLS"
+    - "The Gateway redirects the client to `shop.example.test`"
+    - "The connection is reset during the handshake: no listener and no certificate matches the SNI"
+  answer: D
+  explanation: "The Gateway picks the listener by the SNI in the ClientHello. With no match there is no certificate to send, and Envoy resets the connection (`write:errno=104` from `openssl s_client`, curl error 35). A 404 needs a completed handshake on a listener whose routes do not match the request."
+
+- id: ch67-q07
+  type: mcq
+  exams: [CKNE]
+  question: "Requests through a Gateway to the Service `ledger` (port 443) answer `400 Client sent an HTTP request to an HTTPS server.` What is missing?"
+  choices:
+    - "A ReferenceGrant for the Service"
+    - "A BackendTLSPolicy for that Service port, with a CA and the host name to check ledger's certificate against"
+    - "A certificate on the Gateway's listener"
+    - "A TLSRoute instead of the HTTPRoute"
+  answer: B
+  explanation: "The client-side TLS ended at the Gateway, which then speaks plain HTTP to ledger's port. A BackendTLSPolicy with `targetRefs` (the Service and its port's `sectionName`), `validation.caCertificateRefs` (a ConfigMap with `ca.crt`), and `validation.hostname` makes the Gateway open TLS to ledger and verify it."
+
+- id: ch67-q08
+  type: mcq
+  exams: [CKNE]
+  question: "A BackendTLSPolicy's `validation.hostname` names a host that ledger's certificate does not carry. What do clients and the policy's status show?"
+  choices:
+    - "Clients get 200; the hostname is only a hint for SNI"
+    - "Clients get 500, and the status says `ResolvedRefs=False`"
+    - "Clients get 503 from the Gateway, but the status still says `Accepted=True` and `ResolvedRefs=True`"
+    - "Clients get a TLS error from the Gateway's listener"
+  answer: C
+  explanation: "The status only checks that the policy is valid and its references exist; it does not try a handshake. The verification fails per connection, so Envoy answers 503 (`upstream connect error ... remote connection failure`) while the status says all is well. A missing CA ConfigMap, by contrast, shows in the status (`NoValidCACertificate`) and gives 500."
+
+- id: ch67-q09
+  type: mcq
+  exams: [CKNE]
+  question: "A Certificate has no `duration` or `renewBefore`. You annotate its Gateway with `cert-manager.io/duration=1h` and `cert-manager.io/renew-before=58m`. What happens to the certificate the Gateway serves?"
+  choices:
+    - "Nothing yet: the Certificate's spec and `renewalTime` change, but the current certificate stays until it is renewed or its Secret is reissued"
+    - "cert-manager reissues it at once with a one-hour validity"
+    - "The Gateway rejects the annotation: durations must be set on the Certificate"
+    - "It is revoked, and the listener has no certificate until the next renewal"
+  answer: A
+  explanation: "Step 6: the spec became `1h0m0s 58m0s` and `renewalTime` moved, but the serial and `notAfter` stayed the same. A new duration applies to the next certificate. Deleting the Secret reissues at once; a change of `dnsNames`, by contrast, reissues on its own (Step 7)."
+
+- id: ch67-q10
+  type: mcq
+  exams: [CKNE]
+  question: "A Certificate is `READY False`. Its newest CertificateRequest says `Ready=False/Pending: Referenced issuer does not have a Ready status condition`. Where do you look next?"
+  choices:
+    - "At the Gateway's listener status"
+    - "At the cert-manager Pod's restart count"
+    - "At the CertificateRequest's `spec.request`, which holds the error"
+    - "At the issuer the Certificate names (`kubectl get clusterissuer <name>` and its condition message)"
+  answer: D
+  explanation: "The chain runs Certificate → CertificateRequest → Issuer/ClusterIssuer, and each points at the next. The issuer's own condition holds the cause, for example `Error getting keypair for CA issuer: secrets \"partner-ca\" not found`. The request is Pending, not Failed, so it is signed as soon as the issuer becomes Ready."
+
+- id: ch67-q11
+  type: mcq
+  exams: [CKNE]
+  question: "A listener uses a Secret made by hand whose certificate expired last month. What does the Gateway's listener status show, and what does a client see?"
+  choices:
+    - "`ResolvedRefs=False/InvalidCertificateRef`; clients are reset"
+    - "`ResolvedRefs=True` and `Programmed=True`; clients get `certificate has expired`"
+    - "`Programmed=False/Expired`; clients get a 503"
+    - "The Gateway renews the certificate itself; clients see no error"
+  answer: B
+  explanation: "A Gateway checks that the Secret is a valid key pair, not its dates or names. Step 7 showed every condition True while curl failed with `(60) SSL certificate problem: certificate has expired`. Check the served certificate (`openssl s_client ... | openssl x509 -noout -dates`) or the Secret (`openssl x509 -checkend 0`), and put a Certificate in charge of the Secret so it is renewed."
+
+- id: ch67-q12
+  type: task
+  exams: [CKNE]
+  prompt: "cert-manager runs with its Gateway API support, and the ClusterIssuer `corp-ca` is Ready. The Gateway `web` in namespace `store` has an HTTPS listener for `store.example.test` that refers to the Secret `store-tls`, which does not exist. Have cert-manager issue it, valid for 30 days and renewed 10 days before it expires."
+  solution: |
+    ```bash
+    kubectl -n store annotate gateway web cert-manager.io/cluster-issuer=corp-ca \
+      cert-manager.io/duration=720h cert-manager.io/renew-before=240h
+    kubectl -n store wait --for=condition=Ready certificate/store-tls --timeout=60s
+    kubectl -n store get certificate store-tls \
+      -o jsonpath='{.spec.duration} {.spec.renewBefore} {.status.notAfter} {.status.renewalTime}{"\n"}'
+    kubectl -n store get gateway web -o jsonpath='{.status.listeners[*].conditions}'
+    ```
+
+    The annotations go on together, before the Secret exists, so the first certificate already has the right dates. If a certificate was issued before you set the duration, delete the Secret to have it reissued. A Certificate written by hand (`secretName: store-tls`, `dnsNames`, `duration`, `renewBefore`, `issuerRef`) works too.
+
+- id: ch67-q13
+  type: task
+  exams: [CKNE]
+  prompt: "The Gateway `edge` in namespace `front` should serve `pay.example.test` with the Secret `pay-tls` from namespace `secrets`, and route it to the Service `pay` (port 80) in `front`. Add the listener, the route, and only the access the listener needs."
+  solution: |
+    ```bash
+    kubectl -n front patch gateway edge --type=json -p '[{"op": "add", "path": "/spec/listeners/-", "value":
+      {"name": "pay", "protocol": "HTTPS", "port": 443, "hostname": "pay.example.test",
+       "tls": {"mode": "Terminate", "certificateRefs": [{"namespace": "secrets", "name": "pay-tls"}]}}}]'
+    kubectl apply -f - <<'EOF'
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: ReferenceGrant
+    metadata:
+      name: front-gateways
+      namespace: secrets
+    spec:
+      from:
+        - group: gateway.networking.k8s.io
+          kind: Gateway
+          namespace: front
+      to:
+        - group: ""
+          kind: Secret
+          name: pay-tls
+    ---
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: pay
+      namespace: front
+    spec:
+      parentRefs:
+        - name: edge
+          sectionName: pay
+      hostnames: ["pay.example.test"]
+      rules:
+        - backendRefs:
+            - name: pay
+              port: 80
+    EOF
+    kubectl -n front get gateway edge -o jsonpath='{.status.listeners[?(@.name=="pay")].conditions}'
+    ```
+
+    The grant lives in `secrets` and names the one Secret. The listener's `ResolvedRefs` condition turns True once it exists.
+
+- id: ch67-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Requests through the Gateway `api` in namespace `bank` to the Service `core` (port named `https`, 443) fail with `400 Client sent an HTTP request to an HTTPS server.` `core`'s certificate is for `core.bank.svc.cluster.local` and was signed by the CA in the Secret `bank-ca` (key `ca.crt`). Make the Gateway connect with TLS and verify `core`."
+  solution: |
+    ```bash
+    kubectl -n bank create configmap bank-ca \
+      --from-literal=ca.crt="$(kubectl -n bank get secret bank-ca -o jsonpath='{.data.ca\.crt}' | base64 -d)"
+    kubectl apply -f - <<'EOF'
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: BackendTLSPolicy
+    metadata:
+      name: core
+      namespace: bank
+    spec:
+      targetRefs:
+        - group: ""
+          kind: Service
+          name: core
+          sectionName: https
+      validation:
+        caCertificateRefs:
+          - group: ""
+            kind: ConfigMap
+            name: bank-ca
+        hostname: core.bank.svc.cluster.local
+    EOF
+    kubectl -n bank get backendtlspolicy core -o jsonpath='{.status.ancestors[*].conditions}'
+    ```
+
+    The CA has to be in a ConfigMap with the key `ca.crt`. The status catches a missing ConfigMap but not a wrong `hostname`: test with a request, not only the status.

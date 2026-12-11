@@ -1,0 +1,17 @@
+# Chapter 67 walkthrough: LoadBalancer addresses for the Gateways, from a small
+# block of the kind network, announced with ARP (as in Chapter 57).
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: ch67-demo
+spec:
+  blocks:
+    - cidr: 172.18.67.0/28
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: ch67-demo
+spec:
+  interfaces: ["^eth0$"]
+  loadBalancerIPs: true

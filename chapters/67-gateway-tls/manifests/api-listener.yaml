@@ -1,0 +1,13 @@
+# Chapter 67 walkthrough: an HTTPS listener for api.example.test; the
+# annotation on the Gateway gets it a certificate, api-tls.
+- op: add
+  path: /spec/listeners/-
+  value:
+    name: api
+    protocol: HTTPS
+    port: 443
+    hostname: api.example.test
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - name: api-tls

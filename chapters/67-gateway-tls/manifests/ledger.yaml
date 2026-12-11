@@ -1,0 +1,66 @@
+# Chapter 67 walkthrough: ledger speaks only HTTPS, with a certificate for its
+# Service name; api.example.test routes to it.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ledger-tls
+  namespace: shop
+spec:
+  secretName: ledger-tls
+  dnsNames: ["ledger.shop.svc.cluster.local"]
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: example-ca
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: ledger}
+  template:
+    metadata:
+      labels: {app: ledger}
+    spec:
+      containers:
+        - name: ledger
+          image: registry.k8s.io/e2e-test-images/agnhost:2.66.1
+          args: ["netexec", "--http-port=8443", "--tls-cert-file=/certs/tls.crt", "--tls-private-key-file=/certs/tls.key"]
+          volumeMounts:
+            - name: certs
+              mountPath: /certs
+              readOnly: true
+      volumes:
+        - name: certs
+          secret:
+            secretName: ledger-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+  namespace: shop
+spec:
+  selector: {app: ledger}
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api
+  namespace: shop
+spec:
+  parentRefs:
+    - name: shop
+      sectionName: api
+  hostnames: ["api.example.test"]
+  rules:
+    - backendRefs:
+        - name: ledger
+          port: 443

@@ -28,6 +28,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## B
 
+- **BackendTLSPolicy**: a Gateway API policy that makes a Gateway connect to a Service port with TLS, and check the backend's certificate against a CA and a host name. (67)
 - **Base chain** (nftables): a chain attached to a netfilter hook. (46)
 - **Baseline tier** (ClusterNetworkPolicy): the tier of ClusterNetworkPolicies evaluated after the NetworkPolicies, only for connections no NetworkPolicy decided; defaults a namespace can override. (65)
 - **BGP** (Border Gateway Protocol): the internet's routing protocol between autonomous systems, over TCP port 179; also how clusters advertise their addresses to routers. (59)
@@ -43,7 +44,11 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **CA** (certificate authority): signs certificates; clients trust a certificate if they trust the CA that signed it. (44)
 - **Canary release**: giving a new version a small share of real traffic before it gets all of it. (57)
 - **Capture file** (pcap): raw packets saved by `tcpdump -w`, read with `tcpdump -r` or Wireshark. (38)
+- **cert-manager**: a Kubernetes controller that requests certificates from issuers, stores them in Secrets, and renews them; with its Gateway API support it creates Certificates for Gateway listeners. (67)
 - **Certificate**: a signed document that binds a public key to names (SANs) for a period of time. (44)
+- **Certificate (cert-manager)**: cert-manager's resource describing a certificate to keep in a Secret: its names, issuer, `duration`, and `renewBefore`. (67)
+- **Certificate renewal**: issuing a new certificate (with a new key by default) before the old one expires; cert-manager does it at the Certificate's `renewalTime`. (67)
+- **CertificateRequest**: cert-manager's record of one signing request for a Certificate; it shows whether the issuer signed it or why it waits. (67)
 - **Chain** (iptables): an ordered list of rules, either built in (one per hook) or custom. (46)
 - **Chain of trust**: the sequence of certificates from a server's certificate up to a CA the client trusts. (44)
 - **CIDR notation**: an address or subnet with its prefix length, such as `10.0.4.0/24`. (40)
@@ -60,6 +65,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Cluster set**: in the Multi-Cluster Services API, a group of clusters with namespace sameness that share Services. (62)
 - **Cluster-pool IPAM**: Cilium's default IPAM mode; its operator hands each node a range from Cilium's own pool (`10.0.0.0/8` by default), ignoring the node's `podCIDR`. (49)
 - **ClusterIP**: a Service's virtual IP from the service CIDR, reachable only inside the cluster; also the default Service type. (53)
+- **ClusterIssuer**: a cert-manager issuer usable from every namespace (an Issuer serves only its own). (67)
 - **ClusterMesh**: Cilium's way of connecting clusters into one flat Pod network: every agent knows every Pod's address, node, and identity, and Services can be global. (62)
 - **ClusterMesh API server**: the Deployment `clustermesh-apiserver` in each ClusterMesh cluster; an etcd holding that cluster's nodes, endpoints, identities, and Services, served to the other clusters with mTLS on port 2379. (62)
 - **ClusterNetworkPolicy**: the cluster-scoped Kubernetes policy API from SIG Network (`policy.networking.k8s.io`), with an `Admin` and a `Baseline` tier around the namespaces' NetworkPolicies and the actions `Accept`, `Deny`, and `Pass`; it replaced AdminNetworkPolicy and BaselineAdminNetworkPolicy. (65)
@@ -191,6 +197,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **IPVS** (IP Virtual Server): the Linux kernel's built-in layer 4 load balancer; kube-proxy's `ipvs` mode, deprecated since Kubernetes v1.35. (54)
 - **ipvlan**: a CNI plugin and Linux interface type: a virtual interface on top of a node interface, sharing its MAC address. (51)
 - **Isolated** (Pod): selected by at least one NetworkPolicy for a direction; in that direction the Pod then has only the traffic some selecting policy allows. (36, 64)
+- **Issuer**: a cert-manager resource that signs certificates in its own namespace, for example from a CA key pair (`ca`), ACME, or Vault. (67)
 
 ## K
 
@@ -310,7 +317,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **Readiness probe**: the kubelet's regular check of whether a container can serve; its result decides whether the Pod is an endpoint that gets traffic. (55)
 - **Recursive resolver**: a DNS server that finds answers for clients by asking other servers, and caches them. (43)
-- **ReferenceGrant**: an object in a namespace that allows Routes from another namespace to refer to its Services. (57)
+- **ReferenceGrant**: an object in a namespace that allows objects from another namespace to refer to its own: Routes to its Services, Gateways to its Secrets. (57, 67)
 - **Resource record**: one DNS entry: name, type, TTL, data. (43)
 - **Retransmission**: TCP sending an unanswered segment again, such as a SYN with the same sequence number after one second. (52)
 - **Retry**: sending a failed request again, to another endpoint where possible; in Istio, `retries` on a route (`attempts`, `perTryTimeout`, `retryOn`). (61)
@@ -378,6 +385,9 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Time to first token (TTFT)**: how long a client waits before the first generated token arrives. (63)
 - **Timeout** (request): the longest a proxy waits for a response before giving up and answering `504 Gateway Timeout` itself. (61)
 - **TLS** (Transport Layer Security): encryption, integrity, and authentication on top of TCP. (44)
+- **TLS passthrough**: a Gateway listener mode that forwards the encrypted TLS stream to the backend, chosen by the SNI, without decrypting it. (67)
+- **TLS termination**: ending a client's TLS connection at a proxy, which holds the certificate and reads the request. (67)
+- **TLSRoute**: a Gateway API route that sends TLS connections, by SNI host name, to a backend; used with passthrough listeners. (67)
 - **Token** (LLM): the unit a language model reads and writes, a word or part of a word; prompt and output lengths, cost, and rate limits are counted in tokens. (63)
 - **Top-level domain** (TLD): a label directly under the DNS root, such as `com` or `internal`. (43)
 - **Top-of-rack switch** (ToR): the switch at the top of a server rack, often also the router that the rack's servers peer with. (59)

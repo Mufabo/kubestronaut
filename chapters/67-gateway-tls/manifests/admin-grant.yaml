@@ -1,0 +1,15 @@
+# Chapter 67 walkthrough: certs lets Gateways in shop use one Secret, admin-tls.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: shop-gateways
+  namespace: certs
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      namespace: shop
+  to:
+    - group: ""
+      kind: Secret
+      name: admin-tls

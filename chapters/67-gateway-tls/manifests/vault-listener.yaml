@@ -1,0 +1,10 @@
+# Chapter 67 walkthrough: a TLS listener that passes connections through.
+- op: add
+  path: /spec/listeners/-
+  value:
+    name: vault
+    protocol: TLS
+    port: 443
+    hostname: vault.example.test
+    tls:
+      mode: Passthrough

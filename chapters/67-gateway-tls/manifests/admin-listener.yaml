@@ -1,0 +1,14 @@
+# Chapter 67 walkthrough: a JSON patch that adds the admin listener to the
+# shop Gateway, with a certificate Secret from the certs namespace.
+- op: add
+  path: /spec/listeners/-
+  value:
+    name: admin
+    protocol: HTTPS
+    port: 443
+    hostname: admin.example.test
+    tls:
+      mode: Terminate
+      certificateRefs:
+        - namespace: certs
+          name: admin-tls
