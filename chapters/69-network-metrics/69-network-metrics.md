@@ -72,7 +72,10 @@ Metrics come in three types:
 - A **gauge** goes up and down (connections open, memory used).
 - A **histogram** counts observations in buckets: `_bucket{le="0.25"}` counts
   the requests that took 0.25 seconds or less ("less or equal"), and every
-  bucket includes the smaller ones. It also has `_count` and `_sum`.
+  bucket includes the smaller ones. It also has `_count` and `_sum`. The
+  bucket divided by `_count` is the share of requests that were fast enough.
+  (Prometheus 3 writes whole numbers with a decimal: a sidecar's `le="250"`
+  is stored as `le="250.0"`.)
 
 Every label value multiplies the number of series. Labels like a workload or
 a status code are fine; a label with the client's address or the request's
@@ -725,6 +728,7 @@ Prometheus has `ratings`' requests only as its callers report them.
 
 - **`rate(sum(...))` instead of `sum(rate(...))`.** A sum of counters falls when one Pod restarts; rate each series first.
 - **Leaving `le` out of the `sum by` before `histogram_quantile()`.** Without the buckets there is nothing to estimate from, and the result is empty.
+- **Selecting a bucket with `le="250"`.** Prometheus 3 stores it as `le="250.0"`, and a selector that matches nothing is not an error, only an empty result. List the values with `count by (le) (..._bucket)`.
 - **Counting Istio's requests twice.** Every request between two sidecars is reported by both; filter on `reporter`.
 - **Labelling Hubble's sources by `source_workload`.** It stays empty for clients on another node than the one that records the flow; use `source_app` or `source_pod`.
 - **Switching Hubble's metrics off with `--set hubble.metrics.enabled=null`.** With `--reuse-values` the old list stays; set an empty list (`--set-json 'hubble.metrics.enabled=[]'`) and restart the agents.

@@ -63,15 +63,15 @@ The CKS requires an active CKA, so this path assumes the CKA path above.
 ### CKNE (performance-based)
 
 The CKNE assumes CKA-level Kubernetes (at least Chapters 02 to 06, 11, 12, and 21).
-All its chapters (37 to 71) are written; the simulators for Part X and for the whole
-exam are still to come; see [ROADMAP.md](ROADMAP.md).
+All its chapters (37 to 71) and the simulator of each Part are written; the simulators
+for the whole exam are still to come; see [ROADMAP.md](ROADMAP.md).
 
 1. Part V, networking from zero: 37 to 47, in the netlab container. If you already know networking, take the `part5` quiz first and read only the chapters whose questions you miss.
 2. Part VI, Core Infrastructure and CNI: 48 to 52; mock exam `part6`
 3. Part VII, Service Networking and DNS: 53 to 58; mock exam `part7`
 4. Part VIII, Advanced Traffic Management: 59 to 63; mock exam `part8`
 5. Part IX, Network Security and Policy: 64 to 68; mock exam `part9`
-6. Part X, Observability: 69 to 71 (its mock exam is still to come)
+6. Part X, Observability: 69 to 71; mock exam `part10`
 7. Part XI: 73, 74
 
 ### All six (Kubestronaut)
