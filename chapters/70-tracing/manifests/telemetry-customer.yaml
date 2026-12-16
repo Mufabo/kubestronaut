@@ -1,0 +1,11 @@
+# telemetry.yaml, plus the request header x-customer as a span attribute.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata: {name: tracing}
+spec:
+  tracing:
+    - providers: [{name: otel}]
+      randomSamplingPercentage: 100
+      customTags:
+        customer:
+          header: {name: x-customer, defaultValue: none}

@@ -1,0 +1,13 @@
+# istioctl install -f istio.yaml: istiod only (for sidecars), and a tracing
+# provider named otel: the OpenTelemetry Collector in the namespace tracing.
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+spec:
+  profile: minimal
+  meshConfig:
+    enableTracing: true
+    extensionProviders:
+      - name: otel
+        opentelemetry:
+          service: otel-collector.tracing.svc.cluster.local
+          port: 4317

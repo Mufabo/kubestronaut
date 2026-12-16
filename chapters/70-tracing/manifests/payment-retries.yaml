@@ -1,0 +1,9 @@
+# Try payment up to two more times when it answers with a 5xx.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: payment}
+spec:
+  hosts: [payment]
+  http:
+    - route: [{destination: {host: payment}}]
+      retries: {attempts: 2, retryOn: 5xx}

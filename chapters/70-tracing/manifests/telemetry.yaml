@@ -1,0 +1,8 @@
+# Trace every request of the namespace it is applied in.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata: {name: tracing}
+spec:
+  tracing:
+    - providers: [{name: otel}]
+      randomSamplingPercentage: 100

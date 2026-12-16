@@ -1,0 +1,12 @@
+# Allow everything in the namespace it is applied in, with an HTTP rule on
+# port 8080, so that Cilium's proxy sees (and Hubble records) every request.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: http-visibility}
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints: [{}]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+          rules: {http: [{}]}

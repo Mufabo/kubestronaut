@@ -1,0 +1,202 @@
+- id: ch70-q01
+  type: mcq
+  exams: [CKNE]
+  question: "In a trace, the client span of `orders`' call to `stock` lasts 214 ms, and the server span of `stock` under it lasts 12 ms. Where do you look next?"
+  choices:
+    - "At the code of `stock`, which is slow"
+    - "At the code of `orders`, which waits before it sends the request"
+    - "At the path between the two Pods: the network, the proxies, and connection setup"
+    - "At the services that `stock` calls"
+  answer: C
+  explanation: "The server span covers the time `stock` needed, from receiving the request to sending its answer: 12 ms. The client span covers the wait on the other side. The 202 ms between them were spent on the way (Step 4). A slow `stock` would show a long server span, and slow calls made by `stock` would be children of it."
+
+- id: ch70-q02
+  type: mcq
+  exams: [CKNE]
+  question: "Every service of a shop runs in an Istio mesh with tracing at 100%. Traces of a request to `web` contain `web`, `catalog`, and `orders`, but `stock` and `payment`, which `orders` calls, always show up in separate traces. What has to change?"
+  choices:
+    - "`orders` has to copy the trace headers of the request it received to the requests it makes"
+    - "`stock` and `payment` have to be restarted, so that they get sidecars"
+    - "The Telemetry resource needs `stock` and `payment` in its selector"
+    - "The sidecar of `orders` needs a higher sampling percentage"
+  answer: A
+  explanation: "Both services have spans, so they have sidecars and are traced. Their spans have no parent because `orders` sends its calls without `traceparent`: its sidecar cannot know which incoming request caused them, and starts a new trace for each. Only the application can pass the headers on (Step 3)."
+
+- id: ch70-q03
+  type: mcq
+  exams: [CKNE]
+  question: "What does `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01` in a `traceparent` header tell the service that receives it?"
+  choices:
+    - "The request ID, the customer's ID, and that the request is urgent"
+    - "The span ID it must use for its own span, and the number of hops so far"
+    - "The trace's start time, its duration, and its status"
+    - "The trace's ID, the span ID of the caller, which becomes the parent of its own span, and that the caller sampled the trace"
+  answer: D
+  explanation: "The fields are the version (`00`), the trace ID (32 hex digits), the parent's span ID (16), and flags, whose last bit is the sampled flag. The receiver makes a new span ID for its own span and sends that one on as the parent in its own calls."
+
+- id: ch70-q04
+  type: mcq
+  exams: [CKNE]
+  question: "You add a tracing provider to Istio's `meshConfig.extensionProviders`. The Collector it points to works, but no spans arrive. What is missing?"
+  choices:
+    - "A Service of type LoadBalancer for the Collector"
+    - "A Telemetry resource that uses the provider"
+    - "An annotation `prometheus.io/scrape: \"true\"` on every Pod"
+    - "A DestinationRule that turns off mutual TLS for the Collector"
+  answer: B
+  explanation: "The provider is only a name and an address. A Telemetry resource switches tracing on, for the mesh, a namespace, or some workloads, with the provider's name and a percentage (Step 2). The scrape annotations are for metrics."
+
+- id: ch70-q05
+  type: mcq
+  exams: [CKNE]
+  question: "A Telemetry resource names the right provider and sets nothing else under `tracing`. You send five requests and find no trace. What is the most likely reason?"
+  choices:
+    - "Without `randomSamplingPercentage`, Istio traces 1% of the requests"
+    - "Tracing starts only after 100 requests"
+    - "The sidecars have to be restarted after every change to a Telemetry resource"
+    - "Istio only traces requests that fail"
+  answer: A
+  explanation: "The default is 1%, so five requests give no trace about 95 times out of 100. Set the percentage to 100 while you investigate. Sidecars receive changes from istiod without a restart; only connections that are already open keep the old configuration for a short time."
+
+- id: ch70-q06
+  type: mcq
+  exams: [CKNE]
+  question: "The services of a shop pass on `traceparent` and `tracestate`. At 100% sampling, every trace has all ten spans. After the percentage is lowered to 25, most traces have only two or four. Which change makes the sampled traces whole again?"
+  choices:
+    - "Send `traceparent` with the sampled flag `01` from the client"
+    - "Give the Collector more memory"
+    - "Raise the timeout of the batch exporter"
+    - "Have the services pass on `x-request-id` too, so that every sidecar makes the same decision"
+  answer: D
+  explanation: "Below 100%, each sidecar decides from the request ID whether to trace. A service that does not pass `x-request-id` on gets a new one for each of its calls, and with it a new decision (Step 7). In this book's cluster, the sampled flag of the caller did not force a trace."
+
+- id: ch70-q07
+  type: mcq
+  exams: [CKNE]
+  question: "You want to keep every trace that contains an error or takes longer than half a second, and drop all others. How?"
+  choices:
+    - "Set `randomSamplingPercentage` to the share of failing requests"
+    - "Use tail sampling in the Collector: it decides when the trace's spans have arrived"
+    - "Set the sampled flag to `00` on requests that succeed"
+    - "Use head sampling in the client's sidecar, with a rule for the status code"
+  answer: B
+  explanation: "Head sampling decides when the request starts, before anyone knows how it will end. Tail sampling holds a trace's spans for some seconds and then applies rules such as `status_code` and `latency` (Step 7). The sidecars have to send everything to the Collector for this to work."
+
+- id: ch70-q08
+  type: mcq
+  exams: [CKNE]
+  question: "The OpenTelemetry Collector's configuration defines the exporter `otlp_grpc/jaeger`, its log shows no errors, and Jaeger stays empty. The sidecars do reach the Collector. What do you check first?"
+  choices:
+    - "Whether the Collector's Pod has a sidecar"
+    - "Whether Jaeger is scraped by Prometheus"
+    - "Whether the exporter is listed in the `traces` pipeline under `service.pipelines`"
+    - "Whether the Collector runs on the same node as Jaeger"
+  answer: C
+  explanation: "A component that is defined but not used in a pipeline does nothing, and nothing fails. An exporter that is in the pipeline but cannot reach Jaeger would log export errors. Remember to restart the Collector after changing its ConfigMap."
+
+- id: ch70-q09
+  type: mcq
+  exams: [CKNE]
+  question: "In a trace, the client span of `orders`' call to `payment` has three server spans of `payment` under it, one after the other, each with status 500. What happened?"
+  choices:
+    - "`payment` has three replicas, and each of them answered"
+    - "`orders`' sidecar sent the request three times: the first try and two retries"
+    - "The application `orders` called `payment` in a loop"
+    - "The spans were delivered to Jaeger three times"
+  answer: B
+  explanation: "A retry is made by the proxy, inside one client span, so each try adds a server span under it (Step 6). Calls made by the application in a loop would each have a client span of their own."
+
+- id: ch70-q10
+  type: mcq
+  exams: [CKNE]
+  question: "Which statement about the OpenTelemetry Collector and Jaeger is right?"
+  choices:
+    - "The Collector stores the traces, and Jaeger sends them to it"
+    - "Both do the same, and you run one or the other"
+    - "The Collector makes the spans by reading the network traffic of every Pod"
+    - "The Collector receives, processes, and exports spans; Jaeger stores them and shows them"
+  answer: D
+  explanation: "The Collector is a pipeline in the middle: programs and sidecars send it OTLP, and it exports to one or more backends, such as Jaeger. It keeps nothing for later, and it does not create spans by itself."
+
+- id: ch70-q11
+  type: mcq
+  exams: [CKNE]
+  question: "A request without sidecars passes three services, all selected by CiliumNetworkPolicies with HTTP rules, and each passes `traceparent` on. How do you see the network flows of exactly this request?"
+  choices:
+    - "`hubble observe --trace-id <trace ID>`"
+    - "`hubble observe --protocol trace`"
+    - "`cilium-dbg monitor --type trace`"
+    - "`kubectl logs` of the Cilium agent, filtered by the trace ID"
+  answer: A
+  explanation: "Cilium's HTTP proxy reads the `traceparent` header, and Hubble stores the trace ID with the HTTP flows, so it can filter by it (Step 8). `trace` in `cilium-dbg monitor` and in Hubble's flow types means datapath trace events, which have nothing to do with distributed traces. In a mesh with mutual TLS, Cilium cannot read the header."
+
+- id: ch70-q12
+  type: task
+  exams: [CKNE]
+  prompt: "Istio has a tracing provider named `otel`. Trace 10% of the requests of every workload in the namespace `store`, and put the value of the request header `x-tenant` on the spans as the attribute `tenant` (`unknown` when the header is missing)."
+  solution: |
+    ```bash
+    kubectl apply -f - <<'EOF'
+    apiVersion: telemetry.istio.io/v1
+    kind: Telemetry
+    metadata:
+      name: tracing
+      namespace: store
+    spec:
+      tracing:
+        - providers:
+            - name: otel
+          randomSamplingPercentage: 10
+          customTags:
+            tenant:
+              header:
+                name: x-tenant
+                defaultValue: unknown
+    EOF
+    ```
+
+    Without a `selector`, the resource applies to every workload in its namespace. To keep the sampled traces whole at 10%, the services have to pass on `x-request-id` together with `traceparent`, and `x-tenant` if the attribute should be on the later spans too.
+
+- id: ch70-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Jaeger's API is port-forwarded to `localhost:16686`. Find the traces of the last hour in which the service `web.shop` took part and a span has the attribute `customer` with the value `globex`, and print their trace IDs."
+  solution: |
+    ```bash
+    curl -s -G localhost:16686/api/v3/traces \
+      --data-urlencode 'query.service_name=web.shop' \
+      --data-urlencode "query.start_time_min=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)" \
+      --data-urlencode "query.start_time_max=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      --data-urlencode 'query.attributes={"customer":"globex"}' \
+      | jq -r '.result.resourceSpans[].scopeSpans[].spans[].traceId' | sort -u
+    ```
+
+    The service name and both times are required. In the UI, the same search is: service `web.shop`, tags `customer=globex`, lookback one hour. The helper from this chapter does it with `spans.sh -l web.shop customer=globex`.
+
+- id: ch70-q14
+  type: task
+  exams: [CKNE]
+  prompt: "The OpenTelemetry Collector in the namespace `tracing` (Deployment and ConfigMap `otel-collector`, key `config.yaml`) receives spans, but its log repeats `connection refused` for `jaeger:14250`. Jaeger's Service listens for OTLP over gRPC on port 4317, without TLS. Repair the export."
+  solution: |
+    ```bash
+    kubectl -n tracing logs deploy/otel-collector | tail -3
+    kubectl -n tracing edit configmap otel-collector
+    ```
+
+    Change the exporter to:
+
+    ```yaml
+    exporters:
+      otlp_grpc/jaeger:
+        endpoint: jaeger:4317
+        tls:
+          insecure: true
+    ```
+
+    ```bash
+    kubectl -n tracing rollout restart deployment/otel-collector
+    kubectl -n tracing rollout status deployment/otel-collector
+    kubectl -n tracing logs deploy/otel-collector | grep -i error
+    ```
+
+    The OTLP exporter uses TLS unless told otherwise, so correcting the port alone gives a handshake error. The Collector reads its configuration only when it starts.

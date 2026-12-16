@@ -1,0 +1,173 @@
+# shop: web calls catalog, then orders; orders calls stock, then payment.
+# Every service runs the same small Python program, app.py, from a ConfigMap:
+#   kubectl create configmap app --from-file=chapters/70-tracing/manifests/app.py
+# client is a shell to send requests from.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: nicolaka/netshoot:v0.14
+          command: ["python3", "/app/app.py"]
+          env:
+            - {name: NAME, value: web}
+            - {name: CALLS, value: "http://catalog http://orders"}
+            - {name: WORK_MS, value: "5"}
+            - {name: FORWARD, value: "traceparent,tracestate"}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: http}}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: app}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web}
+spec:
+  selector: {app: web}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: catalog}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: catalog}}
+  template:
+    metadata: {labels: {app: catalog}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: nicolaka/netshoot:v0.14
+          command: ["python3", "/app/app.py"]
+          env:
+            - {name: NAME, value: catalog}
+            - {name: CALLS, value: ""}
+            - {name: WORK_MS, value: "10"}
+            - {name: FORWARD, value: ""}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: http}}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: app}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: catalog}
+spec:
+  selector: {app: catalog}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: orders}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: orders}}
+  template:
+    metadata: {labels: {app: orders}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: nicolaka/netshoot:v0.14
+          command: ["python3", "/app/app.py"]
+          env:
+            - {name: NAME, value: orders}
+            - {name: CALLS, value: "http://stock http://payment"}
+            - {name: WORK_MS, value: "5"}
+            - {name: FORWARD, value: ""}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: http}}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: app}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: orders}
+spec:
+  selector: {app: orders}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: stock}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: stock}}
+  template:
+    metadata: {labels: {app: stock}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: nicolaka/netshoot:v0.14
+          command: ["python3", "/app/app.py"]
+          env:
+            - {name: NAME, value: stock}
+            - {name: CALLS, value: ""}
+            - {name: WORK_MS, value: "10"}
+            - {name: FORWARD, value: ""}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: http}}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: app}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: stock}
+spec:
+  selector: {app: stock}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: payment}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: payment}}
+  template:
+    metadata: {labels: {app: payment}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: app
+          image: nicolaka/netshoot:v0.14
+          command: ["python3", "/app/app.py"]
+          env:
+            - {name: NAME, value: payment}
+            - {name: CALLS, value: ""}
+            - {name: WORK_MS, value: "10"}
+            - {name: FORWARD, value: ""}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: http}}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: app}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: payment}
+spec:
+  selector: {app: payment}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: client}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: client}}
+  template:
+    metadata: {labels: {app: client}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: shell
+          image: nicolaka/netshoot:v0.14
+          command: ["sleep", "infinity"]

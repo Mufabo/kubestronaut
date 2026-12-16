@@ -78,12 +78,14 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **CNI** (Container Network Interface): the specification, and the plugins, that connect a Pod's network namespace to the network. (45)
 - **CNI plugin**: an executable in `/opt/cni/bin` that the container runtime runs once per Pod to wire (`ADD`) or unwire (`DEL`) its network namespace; input in environment variables and JSON on stdin, result as JSON on stdout. (48)
 - **CNI result**: the JSON a CNI plugin prints after `ADD`: the interfaces it created, the addresses, and the routes. (48)
+- **Collector** (OpenTelemetry): a program that receives telemetry, processes it, and exports it to one or more backends; its pipelines say which parts are used. (70)
 - **Configuration list** (`.conflist`): a CNI configuration file with a network name and a chain of plugins that run in order on `ADD` and in reverse on `DEL`. (48)
 - **Connected route**: the route a host creates automatically for the subnet of each of its addresses. (40, 41)
 - **Connection refused**: the target answered a connection attempt with a reset: nothing listens there, or a REJECT rule. (42)
 - **Connection timed out**: no answer came back: packets lost or dropped on the way. (42)
 - **conntrack** (connection tracking): netfilter's table of connections; remembers NAT translations and gives packets a state. (41, 46)
 - **Container**: a process running in its own set of namespaces, with resource limits; shares the host's kernel. (45)
+- **Context propagation**: passing the trace's ID and the current span's ID from call to call, in a header such as `traceparent`. (70)
 - **Control plane / data plane** (mesh): the component that configures a mesh's proxies (`istiod` in Istio), and the proxies that carry the traffic. (61)
 - **CoreDNS**: the DNS server of a Kubernetes cluster: the Deployment `coredns` behind the Service `kube-dns` (`10.96.0.10` in the lab cluster). (56)
 - **Corefile**: CoreDNS's configuration, a list of server blocks; kept in the ConfigMap `kube-system/coredns`. (56)
@@ -171,6 +173,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **h2c**: HTTP/2 over plain TCP, without TLS. (57)
 - **Handshake** (TCP): SYN, SYN-ACK, ACK; sets up a connection. (42)
 - **HBONE** (HTTP-Based Overlay Network Environment): Istio ambient's tunnel between ztunnels and waypoints: HTTP/2 CONNECT inside mTLS, on port 15008. (61)
+- **Head sampling**: deciding whether to keep a trace when the request starts. (70)
 - **Header**: the information in front of a packet's payload: addresses and handling instructions. (38)
 - **Headless Service**: a Service with `clusterIP: None`; its DNS name returns the Pods' addresses instead of a virtual IP. (53)
 - **Health check node port** (`healthCheckNodePort`): the port on which kube-proxy tells a load balancer whether a node has a local endpoint of a LoadBalancer Service with `externalTrafficPolicy: Local` (200 or 503). (55)
@@ -213,6 +216,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## J
 
+- **Jaeger**: a program that stores traces and shows them as timelines. (70)
 - **JWKS** (JSON Web Key Set): the JSON document in which a token issuer publishes its public keys, by key ID. (68)
 - **JWT** (JSON Web Token): a signed token of three base64url parts (header, claims, signature), sent in the `Authorization: Bearer` header; anyone can read it, only the issuer can make one that verifies. (68)
 
@@ -298,20 +302,24 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **Octet**: eight bits; one of the four numbers of an IPv4 address. (40)
 - **On-link**: directly reachable on an interface, without a router. (40, 41)
+- **OpenTelemetry**: the CNCF's standard for producing and moving metrics, logs, and traces. (70)
 - **Operator** (Cilium): the cluster-wide controller next to the agents; it handles work not tied to one node, such as IPAM ranges and cleanup. (49)
 - **OSI model**: an older seven-layer model whose numbering (L2, L3, L4, L7) is still used. (38)
+- **OTLP**: OpenTelemetry's protocol, gRPC on port 4317 and HTTP on port 4318. (70)
 - **Outlier detection**: a proxy's ejection of an endpoint from its load-balancing pool after errors (such as consecutive 5xx responses), for a time that grows each time it is ejected again. (61)
 - **Overlay network**: a network carried inside another by encapsulation, such as Pod traffic in VXLAN between nodes. (38, 45)
 
 ## P
 
 - **Packet**: a unit of data with a header; strictly, the internet-layer unit (IP). (38, 39)
+- **Parent span**: the span that caused another one, such as the client's span for the server's. (70)
 - **Path MTU discovery**: senders learning the smallest MTU on a path from ICMP "fragmentation needed" messages. (45)
 - **Payload**: the data a packet carries, after its header. (38)
 - **Peer** (NetworkPolicy): one item in a rule's `from` or `to` list: a `podSelector`, a `namespaceSelector`, both together (AND), or an `ipBlock`; separate items are alternatives (OR). (64)
 - **Peer authentication**: proving which workload is calling, with its mutual TLS certificate. (68)
 - **PeerAuthentication** (Istio): the resource that sets whether workloads accept mutual TLS only (`STRICT`), also plain text (`PERMISSIVE`, the default), or plain text only (`DISABLE`), for the mesh, a namespace, workloads, or single ports. (66)
 - **Percentile**: the value a given share of observations stays under; the p99 latency is the duration 99% of requests stay under. (69)
+- **Pipeline** (OpenTelemetry Collector): the receivers, processors, and exporters that one kind of telemetry passes through. (70)
 - **Plugin** (CoreDNS): one job in answering a query (`kubernetes`, `forward`, `cache`, `hosts`, `rewrite`, `log`, ...); a server block chains them. (56)
 - **Pod**: Kubernetes' unit of scheduling; one network namespace shared by its containers. (45)
 - **Pod CIDR**: the address range a cluster's Pods are given, split into one subnet per node. (40)
@@ -354,6 +362,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Reverse proxy**: a server that accepts clients' requests and forwards each one, over its own connection, to a backend it chooses. (57)
 - **RIB** (routing information base): a router's table of every route it learned, from which it picks the best per prefix. (59)
 - **Root** (DNS): the top of the name tree, the final dot of a fully qualified name. (43)
+- **Root span**: the span of a trace that has no parent. (70)
 - **Route** (Gateway API): an object (`HTTPRoute`, `GRPCRoute`, `TLSRoute`, ...) that says which requests go to which backends. (57)
 - **Router**: a device that forwards packets between networks by IP address. (39, 41)
 - **Routing protocol**: a protocol with which routers tell each other which addresses they can reach, so routes change with the network. (59)
@@ -363,6 +372,8 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## S
 
+- **Sampled flag**: the last bit of `traceparent`, which says whether the caller recorded the trace. (70)
+- **Sampling**: keeping only some of the traces. (70)
 - **SAN** (Subject Alternative Name): the host names (and addresses) a certificate is valid for. (44)
 - **Sandbox** (Pod sandbox): the environment, including the network namespace, that the runtime creates for a Pod before starting its containers. (48)
 - **Scrape**: Prometheus's periodic HTTP GET of a target's `/metrics`. (69)
@@ -386,6 +397,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **SNI** (Server Name Indication): the host name a TLS client sends unencrypted in its ClientHello. (44)
 - **Socket**: the kernel's handle for one end of network communication, identified by address and port. (42)
 - **Socket-level load balancing** (socket LB): choosing a Service's backend when a program connects (or sends a UDP datagram), so its packets carry the backend's address from the first one on; Cilium's kube-proxy replacement does this. (54)
+- **Span**: one piece of work in a trace, with a start, an end, a kind, a parent, and attributes. (70)
 - **SPI** (Security Parameter Index): the number in every ESP packet that tells the receiver which key to decrypt it with; in Cilium it is the key ID from `cilium-ipsec-keys`. (66)
 - **SPIFFE** (Secure Production Identity Framework for Everyone): a standard for workload identities; in Istio a SPIFFE ID has the form `spiffe://<trust domain>/ns/<namespace>/sa/<service account>` and is carried in the workload's mTLS certificate. (61)
 - **SPIRE** (SPIFFE Runtime Environment): a server and an agent per node that issue SPIFFE identities as short-lived certificates; Cilium's mutual authentication uses it. (68)
@@ -408,10 +420,12 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## T
 
 - **Table** (iptables): a group of chains by purpose: filter, nat, mangle, raw. (46)
+- **Tail sampling**: deciding whether to keep a trace after its spans have arrived, for example only those with errors. (70)
 - **Target** (iptables): what a matching rule does: ACCEPT, DROP, REJECT, DNAT, jump to a chain, ... (46)
 - **`targetPort`**: the port on the Pods that a Service forwards to; defaults to the Service's `port`. (53)
 - **TCP** (Transmission Control Protocol): reliable, ordered byte streams over connections. (42)
 - **TCP/IP model**: the internet's four layers: link, internet, transport, application. (38)
+- **Telemetry** (Istio): the resource that configures tracing, metrics, and access logs for a mesh, a namespace, or some workloads. (70)
 - **Thick plugin** (Multus): Multus as a node daemon plus the small `multus-shim` binary the runtime calls. (51)
 - **Tier** (Calico): an ordered group of Calico policies; tiers are evaluated by `order`, a `Pass` rule moves on to the next tier, and traffic no rule in a selecting tier matched gets the tier's `defaultAction`. (65)
 - **Time series**: the values of one combination of metric name and label values over time. (69)
@@ -425,6 +439,9 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Top-level domain** (TLD): a label directly under the DNS root, such as `com` or `internal`. (43)
 - **Top-of-rack switch** (ToR): the switch at the top of a server rack, often also the router that the rack's servers peer with. (59)
 - **Topology hints**: `hints.forZones` and `hints.forNodes` on EndpointSlice endpoints, written for `trafficDistribution`; a proxy that honors them prefers nearby endpoints. (55)
+- **Trace**: the record of one request through every service it touched, made of spans that share a trace ID. (70)
+- **`traceparent`**: the W3C header that carries a trace's ID, the parent's span ID, and the sampled flag. (70)
+- **Tracing provider** (Istio): a named entry in the mesh configuration with the Service that sidecars send their spans to. (70)
 - **Traffic distribution** (`trafficDistribution`): a Service's preference for nearby endpoints: `PreferSameZone` or `PreferSameNode`, falling back to the others. (55)
 - **Traffic policy** (`externalTrafficPolicy`, `internalTrafficPolicy`): `Cluster` (any endpoint) or `Local` (only endpoints on the receiving node; keeps the client's address for external traffic). (55)
 - **Traffic splitting**: sending a set share of requests to each of several backends, by weight. (57)
@@ -464,6 +481,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 - **X-Forwarded-Client-Cert** (XFCC): the request header in which an Istio sidecar passes the identity from the client's certificate to the application, after mutual TLS. (66)
 - **X-Forwarded-For**: an HTTP header in which proxies record the client's address, because the backend's connection comes from the proxy. (57)
+- **`x-request-id`**: the header with which Envoy identifies a request; Istio's sidecars make their sampling decision from it. (70)
 - **xfrm** (transform): the Linux kernel's IPsec framework: policies say which packets to encrypt, states hold the keys (`ip xfrm policy`, `ip xfrm state`). (66)
 
 ## Z
