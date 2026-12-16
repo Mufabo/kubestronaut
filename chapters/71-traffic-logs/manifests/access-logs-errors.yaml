@@ -1,0 +1,8 @@
+# The same, for requests that failed only.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata: {name: access-logs}
+spec:
+  accessLogging:
+    - providers: [{name: envoy}]
+      filter: {expression: "response.code >= 500"}

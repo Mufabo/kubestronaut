@@ -1,0 +1,13 @@
+# The same, with an HTTP rule: the requests go through Cilium's proxy, and
+# Hubble sees them.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: api-http}
+spec:
+  endpointSelector: {matchLabels: {app: api}}
+  ingress:
+    - fromEndpoints: [{matchLabels: {app: web}}]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+          rules:
+            http: [{method: GET}]

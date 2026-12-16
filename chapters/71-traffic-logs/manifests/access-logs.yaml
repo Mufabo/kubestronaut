@@ -1,0 +1,7 @@
+# Access logs from every sidecar in the namespace.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata: {name: access-logs}
+spec:
+  accessLogging:
+    - providers: [{name: envoy}]

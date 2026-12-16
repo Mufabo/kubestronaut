@@ -1,0 +1,8 @@
+# Helm values for Cilium: no query strings and no Authorization headers in flows.
+hubble:
+  redact:
+    enabled: true
+    http:
+      urlQuery: true
+      headers:
+        deny: [authorization]

@@ -1,0 +1,25 @@
+# Helm values for Cilium: every agent writes the flows that were dropped on
+# their way to a Pod in shop to a file on its node.
+hubble:
+  export:
+    dynamic:
+      enabled: true
+      config:
+        content:
+          - name: denied
+            filePath: /var/run/cilium/hubble/denied.log
+            fileMaxSizeMb: 10
+            fileMaxBackups: 5
+            fieldMask:
+              - time
+              - node_name
+              - verdict
+              - drop_reason_desc
+              - source.namespace
+              - source.pod_name
+              - destination.namespace
+              - destination.pod_name
+              - l4.TCP.destination_port
+            includeFilters:
+              - verdict: [DROPPED]
+                destination_pod: ["shop/"]

@@ -1,0 +1,193 @@
+- id: ch71-q01
+  type: mcq
+  exams: [CKNE]
+  question: "On Monday, someone asks which Pods connected to the database on Saturday night. The cluster runs Cilium with Hubble in its default configuration. What does `hubble observe` show?"
+  choices:
+    - "Saturday's connections, from the Hubble Relay's database"
+    - "Only the latest flows that are still in each agent's memory, so nothing from Saturday"
+    - "Saturday's connections, but without the names of the Pods"
+    - "Only Saturday's dropped connections, because drops are always stored"
+  answer: B
+  explanation: "Each agent keeps the latest 4,095 flows in a ring buffer in memory. On a busy node that covers minutes, and a restart of the agent empties it. The Relay asks the agents and stores nothing. To answer such a question, the flows have to be exported to files and collected before it is asked."
+
+- id: ch71-q02
+  type: mcq
+  exams: [CKNE]
+  question: "You add an exporter to the ConfigMap `cilium-flowlog-config` with `kubectl edit`. Five minutes later, the new file does not exist on any node, and the old exporters still write theirs. What do you check first?"
+  choices:
+    - "The log of a Cilium agent, for an error about parsing the exporter configuration"
+    - "Whether the Hubble Relay has been restarted"
+    - "Whether the nodes have been rebooted"
+    - "The NetworkPolicies in `kube-system`"
+  answer: A
+  explanation: "The agents read the ConfigMap again on their own. If it is not valid, they keep the configuration they have and report `Failed to parse dynamic exporter config` in their log only (Step 2). If the log is clean, check the filter next: an exporter whose filter matches nothing does not create its file."
+
+- id: ch71-q03
+  type: mcq
+  exams: [CKNE]
+  question: "A colleague changed Hubble's exporters in `cilium-flowlog-config` by hand, and it worked. After a `helm upgrade --reuse-values` that only switched on redaction, the exporters are back to their old configuration. Why?"
+  choices:
+    - "`--reuse-values` resets every value that is not named on the command line"
+    - "Redaction and dynamic exporters exclude each other"
+    - "The agents lose exporters that were added at runtime when they restart"
+    - "The ConfigMap belongs to the Helm release, and the upgrade restored what the release's values say"
+  answer: D
+  explanation: "Helm renders the ConfigMap from the release's values, where the manual change never was, and corrects the object. Put lasting changes into the values (`hubble.export.dynamic.config.content`). The agents themselves would have kept the change: they read the ConfigMap at every start."
+
+- id: ch71-q04
+  type: mcq
+  exams: [CKNE]
+  question: "An exporter has `includeFilters: [{verdict: [DROPPED]}, {destination_pod: [\"pay/\"]}]`. What does it write?"
+  choices:
+    - "Flows that were dropped on their way to Pods in `pay`"
+    - "Nothing, because the two filters contradict each other"
+    - "All dropped flows, and all flows to Pods in `pay`"
+    - "All flows except the dropped ones to `pay`"
+  answer: C
+  explanation: "The entries of the list are alternatives; the fields inside one entry must all match. For dropped flows to `pay` only, both fields belong in the same entry: `[{verdict: [DROPPED], destination_pod: [\"pay/\"]}]`."
+
+- id: ch71-q05
+  type: mcq
+  exams: [CKNE]
+  question: "You want to delete the old NetworkPolicy `legacy-access`, but only if nobody uses it any more. Which source tells you?"
+  choices:
+    - "The API server's audit log, filtered by the policy's name"
+    - "Hubble's policy verdicts, where `ingress_allowed_by` names the policy that allowed each connection"
+    - "`kubectl describe networkpolicy legacy-access`, which lists the last connections"
+    - "CoreDNS's query log, filtered by the Service's name"
+  answer: B
+  explanation: "A policy verdict is recorded for each new connection, with the names of the policies that allowed it. Watch long enough: connections that already exist make no new verdict. The API server's audit log shows who changed the policy, and `describe` shows its rules; neither sees traffic."
+
+- id: ch71-q06
+  type: mcq
+  exams: [CKNE]
+  question: "A new policy should go live without breaking anything unknown. What does Cilium's policy audit mode do?"
+  choices:
+    - "It evaluates the policy and records what it would drop with the verdict `AUDIT`, but lets the traffic through"
+    - "It drops the traffic and sends a Kubernetes Event for every drop"
+    - "It applies the policy to new Pods only"
+    - "It allows traffic from the same namespace and drops the rest"
+  answer: A
+  explanation: "In audit mode, the decision is made and recorded, and not enforced (Step 4). It can be set for the whole cluster or for a single endpoint. Remember to switch it off: until then, the Pod is not protected."
+
+- id: ch71-q07
+  type: mcq
+  exams: [CKNE]
+  question: "The access log of `web`'s sidecar has a request to `pay` with `response_code` 503 and `response_flags` `-`. What is the next step?"
+  choices:
+    - "Check whether the Service `pay` has endpoints"
+    - "Look for a VirtualService that sends `pay` to a subset that does not exist"
+    - "Raise the circuit breaker limits for `pay`"
+    - "Read the access log of `pay`'s own sidecar for the same `request_id`"
+  answer: D
+  explanation: "`-` means that this Envoy passed on an answer it received; it did not produce the 503 itself. Without endpoints the flag would be `UH`, with a missing subset `NC`, and with a circuit breaker `UO`. The other side knows more: either its Envoy could not reach the process (`UF`), or the application answered 503 (Step 6)."
+
+- id: ch71-q08
+  type: mcq
+  exams: [CKNE]
+  question: "CoreDNS logs with `class denial error`. Every time a Pod calls an ordinary Service by name, a line with `AAAA ... NOERROR` appears. What does it mean?"
+  choices:
+    - "The log plugin is broken: `NOERROR` is a success"
+    - "The Pod is tunneling data through DNS"
+    - "The Service has no IPv6 address: the name exists, but has no record of that type, and `denial` includes such answers"
+    - "CoreDNS could not reach its upstream server"
+  answer: C
+  explanation: "Clients ask for `A` and `AAAA`. For an IPv4-only Service, the answer to `AAAA` is `NOERROR` without any record, called NODATA, and the class `denial` covers it together with `NXDOMAIN`. An unreachable upstream would give `SERVFAIL`."
+
+- id: ch71-q09
+  type: mcq
+  exams: [CKNE]
+  question: "CoreDNS's query log shows hundreds of names such as `9f3ac07be1d24410.t.files.example` from `10.244.2.57`, each one different. What do you suspect, and what do you do next?"
+  choices:
+    - "A broken search path in `resolv.conf`; restart the Pod"
+    - "Data leaving the cluster in DNS names; find the Pod with that address now, before it changes"
+    - "A cache that is too small; raise the `cache` plugin's TTL"
+    - "A missing PTR record; add one to the zone"
+  answer: B
+  explanation: "Long random labels under one domain, never repeated, are typical of DNS tunneling: the domain's owner reads the data from the queries that reach its name server. The log has only the address, so look it up with `kubectl get pods -A -o wide` while the Pod still has it. Search paths produce names that end in the cluster's domains."
+
+- id: ch71-q10
+  type: mcq
+  exams: [CKNE]
+  question: "A CiliumNetworkPolicy with an HTTP rule covers the login service. Someone finds access tokens in the exported flow logs. How do you stop this and keep the HTTP flows?"
+  choices:
+    - "Set `hubble.redact.enabled` with `http.urlQuery` and the `authorization` header, and restart the agents"
+    - "Put a `fieldMask` on the Hubble Relay"
+    - "Delete the exported files every hour"
+    - "Encrypt the traffic between the nodes with WireGuard"
+  answer: A
+  explanation: "Redaction removes the values when the flow is recorded, so neither the CLI nor the exporters ever have them (Step 5). Deleting files leaves the tokens in the copies and in the buffer. Node-to-node encryption protects the packets, not what the proxy on the node records. Tokens that were logged have to be replaced."
+
+- id: ch71-q11
+  type: mcq
+  exams: [CKNE]
+  question: "Which question can the Kubernetes API server's audit log answer?"
+  choices:
+    - "Which Pod opened a connection to `10.244.1.17` at 14:05?"
+    - "Why did `orders` answer with a 504?"
+    - "Who deleted the NetworkPolicy `db-clients`?"
+    - "Which names did the Pod `batch` look up?"
+  answer: C
+  explanation: "The API server logs requests to the Kubernetes API: who, which verb, which object. Traffic between Pods never passes it. The other questions belong to Hubble, Envoy's access log, and CoreDNS's query log."
+
+- id: ch71-q12
+  type: task
+  exams: [CKNE]
+  prompt: "Istio runs with sidecars in the namespace `store`. Log every request that ends with a status of 400 or higher, and no others, for all workloads in the namespace. Then show the last failed request that the Deployment `web` sent."
+  solution: |
+    ```bash
+    kubectl apply -f - <<'EOF'
+    apiVersion: telemetry.istio.io/v1
+    kind: Telemetry
+    metadata:
+      name: access-logs
+      namespace: store
+    spec:
+      accessLogging:
+        - providers:
+            - name: envoy
+          filter:
+            expression: "response.code >= 400"
+    EOF
+    kubectl -n store logs deploy/web -c istio-proxy --tail=1
+    ```
+
+    `envoy` is a built-in provider that writes to the proxy container's output, so nothing has to be added to the mesh configuration.
+
+- id: ch71-q13
+  type: task
+  exams: [CKNE]
+  prompt: "Using Hubble through the Relay, list the last 20 policy decisions for connections to Pods with the label `app=db` in all namespaces, with the names of the policies. Run the command in a Cilium agent."
+  solution: |
+    ```bash
+    relay=$(kubectl -n kube-system get service hubble-relay -o jsonpath='{.spec.clusterIP}')
+    kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
+      hubble observe --server "$relay:80" --type policy-verdict --to-label app=db --last 20 --print-policy-names
+    ```
+
+    Without `--server`, the agent answers from its own buffer: the flows of its node only. The agent resolves names with the node's resolver, so give the Relay's address and not its Service name.
+
+- id: ch71-q14
+  type: task
+  exams: [CKNE]
+  prompt: "Make the cluster's CoreDNS log failed lookups only (names that do not exist, and lookups that fail), and apply the change to every replica at once."
+  solution: |
+    ```bash
+    kubectl -n kube-system edit configmap coredns
+    ```
+
+    Add this inside the server block `.:53 { ... }`, for example below `errors`:
+
+    ```text
+        log . {
+            class denial error
+        }
+    ```
+
+    ```bash
+    kubectl -n kube-system rollout restart deployment coredns
+    kubectl -n kube-system rollout status deployment coredns
+    kubectl -n kube-system logs -l k8s-app=kube-dns --prefix --tail=20
+    ```
+
+    The order of plugins in the file does not matter. Without the restart, the `reload` plugin picks the change up within about two minutes, each replica at its own time.

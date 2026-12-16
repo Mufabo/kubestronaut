@@ -320,7 +320,7 @@ tasks are written as `CH/Task N`.
 | --- | --- | --- | --- | --- |
 | Analyzing Network Health Using Metrics | 69 | 69/Task 1–5; ch69-q01…q14 | 42 (TCP), 52 (retransmissions); 58 (Hubble flows and drops); 61 (Istio sidecars); 65 (Cilium's HTTP rules) | drafted |
 | Troubleshooting End-to-End Network Performance with Tracing | 70 | 70/Task 1–5; ch70-q01…q14 | 41 (traceroute, mtr in the walkthrough); 44 (HTTP headers); 58 (Hubble); 61 (Istio sidecars, retries); 69 (latency and error ratios) | drafted |
-| Auditing Traffic with Logs | 71 | | 38/Task 3–4 (captures as a record of traffic) | planned |
+| Auditing Traffic with Logs | 71 | 71/Task 1–5; ch71-q01…q14 | 35 (the API server's audit log); 38/Task 3–4 (captures as a record of traffic); 56 (CoreDNS's log plugin); 58 (Hubble); 64, 65 (policy verdicts) | drafted |
 
 ## Gaps found and how they were closed
 

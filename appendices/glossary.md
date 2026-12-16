@@ -11,6 +11,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 
 ## A
 
+- **Access log**: a proxy's or web server's log with one line per request: path, status, duration, and, with Envoy, the response flags. (71)
 - **ACK**: TCP flag that acknowledges received data. Shown as `.` in tcpdump. (42)
 - **Admin tier** (ClusterNetworkPolicy): the tier of ClusterNetworkPolicies evaluated before any NetworkPolicy; its `Accept` and `Deny` are final, and `Pass` hands the connection on to the NetworkPolicies. (65)
 - **Advertise / withdraw** (BGP): announce that a prefix can be reached through you, or take that back. (59)
@@ -23,6 +24,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **AS number** (ASN): an autonomous system's number; 64512 to 65534 are private. (59)
 - **AS path**: the autonomous systems a BGP advertisement passed through; prevents loops, and shorter is preferred. (59)
 - **Attach** (Gateway API): a Route naming a Gateway in `parentRefs`; the Gateway's listeners decide with `allowedRoutes` whether it is accepted. (57)
+- **Audit log**: a record of who did what, when, and whether it was allowed. The API server's audit log has requests to the Kubernetes API; traffic needs other sources. (71)
 - **Auth table** (Cilium): the BPF map in which a Cilium agent records which pairs of security identities have authenticated each other, from which node, and until when (`cilium-dbg bpf auth list`). (68)
 - **Authoritative server**: a DNS server that holds a zone's records and gives the official answers for it. (43)
 - **Authorization**: deciding whether an authenticated caller may make a given request. (68)
@@ -105,12 +107,14 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **DNAT** (destination NAT): rewriting the destination address (and port) of packets; port forwarding, Service virtual IPs. (41, 46)
 - **DNS** (Domain Name System): translates names into addresses (and more). (43)
 - **DNS proxy** (Cilium): the DNS forwarder inside the Cilium agent that a policy's `dns` rule sends a Pod's lookups through; it filters names by pattern and records the answers in the FQDN cache. (65)
+- **DNS tunneling**: carrying data in the names of DNS queries, to get it past a firewall. (71)
 - **`dnsPolicy`**: the Pod field that decides what the kubelet writes into the Pod's `/etc/resolv.conf`; `ClusterFirst` by default, while `Default` means the node's resolver. (52)
 - **Domain**: a part of the DNS name tree, such as `lab.internal`. (43)
 - **Dotted-decimal**: writing an IPv4 address as four decimal octets separated by dots. (40)
 - **DROP / REJECT**: firewall targets: discard silently (client times out) / answer with an error (client fails at once). (42, 46)
 - **Dual-stack**: both IPv4 and IPv6 addresses on every Pod and Service. (40)
 - **Dummy interface**: a virtual interface that only holds addresses; kube-proxy's IPVS mode puts every ClusterIP on `kube-ipvs0`. (54)
+- **Dynamic exporter** (Hubble): an exporter that is configured in a ConfigMap and can be changed while the agents run. (71)
 
 ## E
 
@@ -141,6 +145,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 ## F
 
 - **FDB** (forwarding database): a switch's or bridge's MAC address table, shown by `bridge fdb show`. (39)
+- **Field mask** (Hubble): the list of fields that an exporter writes, or that a query returns. (71)
 - **FIN**: TCP flag that says "I am done sending". (42)
 - **Flood**: a switch sending a frame out of every port, for broadcasts and unknown destinations. (39)
 - **Flow** (Hubble): Hubble's record of one packet event: source and destination (with Pod names and labels), ports, TCP flags, and a verdict. (58)
@@ -189,6 +194,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **HTTPRoute**: a Route for HTTP: host names, and rules with matches, filters (redirects, rewrites, header changes), and weighted `backendRefs`. (57)
 - **HTTPS**: HTTP inside TLS, port 443 by default. (44)
 - **Hubble**: Cilium's observability layer: every agent records flows, and the Hubble Relay collects them from all nodes; queried with `hubble observe`. (58)
+- **Hubble exporter**: the part of the Cilium agent that writes selected flows to a file on the node, as JSON. (71)
 
 ## I
 
@@ -291,6 +297,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **NetworkPolicy**: a namespaced Kubernetes object that lists the ingress and egress traffic allowed for the Pods it selects; enforced by the CNI plugin, ignored by plugins that do not implement it. (36, 64)
 - **`NetworkReady=false`**: the node condition message the runtime reports while it has no working CNI configuration; the node stays `NotReady`. (48)
 - **nftables**: the successor of iptables, with the `nft` command. (46)
+- **NODATA**: the DNS answer for a name that exists but has no record of the type that was asked for; its code is `NOERROR`. (71)
 - **Node CIDR mask size**: the prefix length of the range the controller manager gives each node from the cluster CIDR (`--node-cidr-mask-size`, `/24` by default for IPv4). (50)
 - **Node encryption** (Cilium): the WireGuard option `encryption.nodeEncryption` that also encrypts traffic between the nodes' own addresses; nodes with an opt-out label (by default the control plane) are left out. (66)
 - **NodeLocal DNSCache**: a caching DNS server on every node (a DaemonSet on a link-local address), so Pods' queries skip the DNAT and conntrack of the `kube-dns` Service. (56)
@@ -325,6 +332,7 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Pod CIDR**: the address range a cluster's Pods are given, split into one subnet per node. (40)
 - **`podCIDR`** (node `spec.podCIDR`): the block of Pod addresses (a /24 by default) the controller manager assigns to one node. (48)
 - **Policy** (iptables): what a built-in chain does with packets no rule decided on. (46)
+- **Policy audit mode** (Cilium): policies are evaluated and recorded with the verdict `AUDIT`, but nothing is dropped. (71)
 - **Policy map** (Cilium): the per-Pod eBPF table of allowed identity, port, protocol, and direction that Cilium compiles from all the policies selecting the Pod; `cilium-dbg bpf policy get` prints it. (64)
 - **Policy matrix**: a table of every traffic source against every destination with the expected result in each cell, used to test a set of network policies, including the flows that must fail. (64)
 - **Policy verdict** (Hubble): the record of one policy decision, such as `policy-verdict:none INGRESS DENIED` or `policy-verdict:L3-L4 EGRESS ALLOWED`, naming the direction that decided. (64)
@@ -344,23 +352,29 @@ chapter that introduces it. Part VI onward adds Kubernetes networking terms as i
 - **Protocol**: an agreement on message formats and rules between communicating parties. (38)
 - **Proxy mode** (kube-proxy): how kube-proxy programs a node's forwarding: `iptables`, `nftables`, or `ipvs` on Linux. (54)
 - **`ptp`**: a reference CNI plugin that gives each Pod a veth pair and a host route on the node, with no bridge. (48)
+- **Query log** (CoreDNS): the log that the `log` plugin writes, one line per DNS query. (71)
 - **PTR**: DNS record that maps an address to a name (reverse lookup). (43)
+
+## Q
 
 ## R
 
 - **Range vector**: in PromQL, every sample of each series in a time window, written `[2m]`; functions like `rate()` turn it into one value per series. (69)
 - **Readiness probe**: the kubelet's regular check of whether a container can serve; its result decides whether the Pod is an endpoint that gets traffic. (55)
 - **Recursive resolver**: a DNS server that finds answers for clients by asking other servers, and caches them. (43)
+- **Redaction**: removing secrets, such as query strings and headers, before something is recorded. (71)
 - **ReferenceGrant**: an object in a namespace that allows objects from another namespace to refer to its own: Routes to its Services, Gateways to its Secrets. (57, 67)
 - **Request authentication**: proving which user or client a request is for, with a token the request carries. (68)
 - **Request principal** (Istio): `<iss>/<sub>` of a request's valid JWT, matched by `requestPrincipals` in an AuthorizationPolicy. (68)
 - **RequestAuthentication** (Istio): the resource that tells a workload's sidecar which token issuers to trust and where their keys are; it rejects invalid tokens with 401 but does not require a token. (68)
 - **Resource record**: one DNS entry: name, type, TTL, data. (43)
+- **Response flags** (Envoy): a field of the access log that says why Envoy itself answered or gave up, such as `UH` for no healthy upstream. (71)
 - **Retransmission**: TCP sending an unanswered segment again, such as a SYN with the same sequence number after one second. (52)
 - **Retry**: sending a failed request again, to another endpoint where possible; in Istio, `retries` on a route (`attempts`, `perTryTimeout`, `retryOn`). (61)
 - **Reverse lookup**: finding the name of an address, through a PTR record. (43)
 - **Reverse proxy**: a server that accepts clients' requests and forwards each one, over its own connection, to a backend it chooses. (57)
 - **RIB** (routing information base): a router's table of every route it learned, from which it picks the best per prefix. (59)
+- **Ring buffer**: memory of a fixed size in which new entries overwrite the oldest; Hubble keeps its latest flows in one on each node. (71)
 - **Root** (DNS): the top of the name tree, the final dot of a fully qualified name. (43)
 - **Root span**: the span of a trace that has no parent. (70)
 - **Route** (Gateway API): an object (`HTTPRoute`, `GRPCRoute`, `TLSRoute`, ...) that says which requests go to which backends. (57)

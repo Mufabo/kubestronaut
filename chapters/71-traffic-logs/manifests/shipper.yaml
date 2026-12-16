@@ -1,0 +1,90 @@
+# shipper: an OpenTelemetry Collector on every node, which reads Hubble's
+# exported files and sends each line to store. store stands for a log database;
+# it only prints what it gets.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: shipper}
+data:
+  config.yaml: |
+    receivers:
+      filelog:
+        include: [/var/run/cilium/hubble/*.log]
+        operators:
+          - type: json_parser
+            timestamp: {parse_from: attributes.time, layout_type: gotime, layout: "2006-01-02T15:04:05.999999999Z07:00"}
+    exporters:
+      otlp_grpc:
+        endpoint: store:4317
+        tls: {insecure: true}
+    service:
+      pipelines:
+        logs:
+          receivers: [filelog]
+          exporters: [otlp_grpc]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: shipper}
+spec:
+  selector: {matchLabels: {app: shipper}}
+  template:
+    metadata: {labels: {app: shipper}}
+    spec:
+      tolerations: [{operator: Exists}]
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-k8s:0.167.0
+          args: ["--config=/etc/otel/config.yaml"]
+          securityContext: {runAsUser: 0}
+          volumeMounts:
+            - {name: config, mountPath: /etc/otel}
+            - {name: flows, mountPath: /var/run/cilium/hubble, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: shipper}
+        - name: flows
+          hostPath: {path: /var/run/cilium/hubble, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: store}
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc: {endpoint: 0.0.0.0:4317}
+    exporters:
+      debug: {verbosity: detailed}
+    service:
+      pipelines:
+        logs:
+          receivers: [otlp]
+          exporters: [debug]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: store}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: store}}
+  template:
+    metadata: {labels: {app: store}}
+    spec:
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-k8s:0.167.0
+          args: ["--config=/etc/otel/config.yaml"]
+          ports: [{name: otlp-grpc, containerPort: 4317}]
+          readinessProbe: {tcpSocket: {port: otlp-grpc}}
+          volumeMounts: [{name: config, mountPath: /etc/otel}]
+      volumes:
+        - name: config
+          configMap: {name: store}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: store}
+spec:
+  selector: {app: store}
+  ports: [{name: otlp-grpc, port: 4317, targetPort: otlp-grpc}]
