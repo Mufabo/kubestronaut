@@ -119,6 +119,9 @@ jobs:
           echo "$(cut -d' ' -f1 cilium.tar.gz.sha256sum)  cilium.tar.gz" | sha256sum -c -
           tar -xzf cilium.tar.gz cilium
           sudo install -m 0755 cilium /usr/local/bin/cilium
+          # A file named cilium in the repository would be taken for a local
+          # chart by every "helm ... cilium --repo" the labs run from here.
+          rm -f cilium cilium.tar.gz cilium.tar.gz.sha256sum
           cilium version --client
       - name: Install the pinned istioctl (Chapters 66 and 68 to 71, and the Part simulators part8 to part10)
         run: |
