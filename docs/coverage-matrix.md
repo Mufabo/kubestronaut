@@ -261,7 +261,7 @@ full simulator).
 
 **Rules:** every competency needs at least one lab task in its primary chapter
 and at least one question in `mock-exams/ckne` or `mock-exams/ckne2`. Lab
-tasks are written as `CH/Task N`.
+tasks are written as `CH/Task N`, simulator questions with the exam's name (`ckne` Q7).
 
 ### Official facts
 
@@ -279,48 +279,48 @@ tasks are written as `CH/Task N`.
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Installing and Configuring CNI Plugins | 49 | 49/Task 1–4; ch49-q01…q12 | 21, 24 (CNI for the CKA); 45/Task 1–4 (a bridge CNI by hand), ch45-q05; 48/Task 2 (a `ptp` configuration by hand), ch48-q03…q07, ch48-q12, ch48-q13 | drafted |
+| Installing and Configuring CNI Plugins | 49 | 49/Task 1–4; ch49-q01…q12; `ckne` Q1 | 21, 24 (CNI for the CKA); 45/Task 1–4 (a bridge CNI by hand), ch45-q05; 48/Task 2 (a `ptp` configuration by hand), ch48-q03…q07, ch48-q12, ch48-q13 | drafted |
 | Managing IPAM and Pod CIDR Allocation | 50 | 50/Task 1–4; ch50-q01…q13 | 40/Task 1–3 (subnet math, prefixes), ch40-q09; 48/Task 1–2 (node `podCIDR`, `host-local`), ch48-q07, ch48-q08, ch48-q11; 49/Task 1 (Cilium's Kubernetes host-scope IPAM), ch49-q03 | drafted |
-| Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues | 52 | 52/Task 1, 3; ch52-q04…q07, ch52-q10, ch52-q11 | 38/Task 3–4, 39/Task 2–4, 46/Task 1–4, 47/Task 1–5; ch38-q08, ch38-q09, ch46-q01…q04 | drafted |
-| Troubleshooting Pod Connectivity (DNS, pod-to-pod) | 52 | 52/Task 2–4; ch52-q01…q03, ch52-q08, ch52-q09, ch52-q12 | 43/Task 1–4, 45/Task 2–4, 47/Task 1–5; ch43-q06, ch45-q06, ch45-q10, ch47-q03; 48/Task 3–5, ch48-q09, ch48-q10 | drafted |
+| Using Linux Tools (iptables, ip, tcpdump) for Packet-level Issues | 52 | 52/Task 1, 3; ch52-q04…q07, ch52-q10, ch52-q11; `ckne` Q2 | 38/Task 3–4, 39/Task 2–4, 46/Task 1–4, 47/Task 1–5; ch38-q08, ch38-q09, ch46-q01…q04 | drafted |
+| Troubleshooting Pod Connectivity (DNS, pod-to-pod) | 52 | 52/Task 2–4; ch52-q01…q03, ch52-q08, ch52-q09, ch52-q12; `ckne` Q3 | 43/Task 1–4, 45/Task 2–4, 47/Task 1–5; ch43-q06, ch45-q06, ch45-q10, ch47-q03; 48/Task 3–5, ch48-q09, ch48-q10 | drafted |
 | Configuring Multi-interface Pods | 51 | 51/Task 1–4; ch51-q01…q12 | 45/Task 1 (veth pairs, extra interfaces) | drafted |
 
 ### D2: Service Networking and DNS (25%)
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Configuring L4 Services | 53 | 53/Task 1–6; ch53-q01…q13 | 11 (Services for the CKAD and CKA); 42/Task 1–4; ch38-q04, ch42-q12 | drafted |
+| Configuring L4 Services | 53 | 53/Task 1–6; ch53-q01…q13; `ckne` Q4 | 11 (Services for the CKAD and CKA); 42/Task 1–4; ch38-q04, ch42-q12 | drafted |
 | Understanding kube-proxy and CNI Alternatives | 54 | 54/Part modes Task 1–3, Part replace Task 1–3; ch54-q01…q14 | 21 (kube-proxy modes, CKA); 46/Task 2–4 (a DNAT load balancer); ch46-q06, ch46-q07, ch46-q12; 53 walkthrough (kube-proxy rules), ch53-q13 | drafted |
-| Customizing coreDNS for Services | 56 | 56/Task 1–5; ch56-q01…q13 | 11, 21 (cluster DNS, the CoreDNS ConfigMap); 43/Task 2–3 (records, search domains) | drafted |
-| Troubleshooting Service Network Traffic | 58 | 58/Task 1–6; ch58-q01…q12 | 42/Task 3–4, 47/Task 4–5; ch42-q05…q07, ch47-q12; 53 to 57 | drafted |
+| Customizing coreDNS for Services | 56 | 56/Task 1–5; ch56-q01…q13; `ckne` Q6 | 11, 21 (cluster DNS, the CoreDNS ConfigMap); 43/Task 2–3 (records, search domains) | drafted |
+| Troubleshooting Service Network Traffic | 58 | 58/Task 1–6; ch58-q01…q12; `ckne` Q5 | 42/Task 3–4, 47/Task 4–5; ch42-q05…q07, ch47-q12; 53 to 57 | drafted |
 | Configuring Pod Endpoint Availability | 55 | 55/Task 1–6; ch55-q01…q13 | 10 (probes), 11 (EndpointSlices), 53 (Services) | drafted |
-| Managing Traffic with the Gateway API (Gateway, HTTPRoutes) | 57 | 57/Task 1–6; ch57-q01…q13 | 12 (Gateway API for the CKA and CKAD); 44/Task 1 (virtual hosts by Host header); ch44-q02 | drafted |
+| Managing Traffic with the Gateway API (Gateway, HTTPRoutes) | 57 | 57/Task 1–6; ch57-q01…q13; `ckne` Q7 | 12 (Gateway API for the CKA and CKAD); 44/Task 1 (virtual hosts by Host header); ch44-q02 | drafted |
 
 ### D3: Advanced Traffic Management (20%)
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
 | Optimizing LLM Traffic | 63 | 63/Task 1–5; ch63-q01…q14 | 57 (Gateway API, weights, timeouts); 61 (Istio, waypoints, HTTPRoute weights and timeouts); ch61-q06, ch61-q14 | drafted |
-| Implementing Routing to Expose Networks | 59 | 59/Task 1–5; ch59-q01…q13 | 41/Task 1–2, 41/Task 4 (routes, DNAT); 53/Task 6 (LB-IPAM addresses), ch53-q07 | drafted |
-| Configuring Egress Gateways for Cluster Exit Traffic | 60 | 60/Task 1–4; ch60-q01…q11 | 41/Task 3 (masquerade); ch41-q10 | drafted |
+| Implementing Routing to Expose Networks | 59 | 59/Task 1–5; ch59-q01…q13; `ckne` Q8, Q9 | 41/Task 1–2, 41/Task 4 (routes, DNAT); 53/Task 6 (LB-IPAM addresses), ch53-q07 | drafted |
+| Configuring Egress Gateways for Cluster Exit Traffic | 60 | 60/Task 1–4; ch60-q01…q11; `ckne` Q10 | 41/Task 3 (masquerade); ch41-q10 | drafted |
 | Implementing Cross Cluster Service Discovery and Load Balancing | 62 | 62/Task 1–6; ch62-q01…q14 | 53 to 55 (Services, kube-proxy replacement, EndpointSlices), 56 (CoreDNS plugins); 61 (Istio sidecar and ambient, weighted routing, outlier detection), ch61-q09 | drafted |
 
 ### D4: Network Security and Policy (25%)
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Securing Traffic with Network Policies | 64, 65 | 64/Task 1–5; 65/Task 1–5; ch64-q01…q14; ch65-q01…q14 | 21, 36 (NetworkPolicy, default deny); 46/Task 4 (a FORWARD filter); 58 (Hubble drops); ch43-q10, ch47-q06 | drafted |
-| Implementing Node and Pod Level Encryption | 66 | 66/Task 1–5; ch66-q01…q14 | 36 (Istio mTLS between Pods); 44/Task 2–4 (TLS, mTLS); 61/Task 1, 6 (sidecars and ztunnel with HBONE) | drafted |
-| Managing TLS Certificates for Gateway API | 67 | 67/Task 1–5; ch67-q01…q14 | 44/Task 2–3 (a CA, SANs); ch44-q05, ch44-q06, ch44-q11; 57/Task 5 (ReferenceGrant) | drafted |
+| Securing Traffic with Network Policies | 64, 65 | 64/Task 1–5; 65/Task 1–5; ch64-q01…q14; ch65-q01…q14; `ckne` Q11, Q12 | 21, 36 (NetworkPolicy, default deny); 46/Task 4 (a FORWARD filter); 58 (Hubble drops); ch43-q10, ch47-q06 | drafted |
+| Implementing Node and Pod Level Encryption | 66 | 66/Task 1–5; ch66-q01…q14; `ckne` Q13 | 36 (Istio mTLS between Pods); 44/Task 2–4 (TLS, mTLS); 61/Task 1, 6 (sidecars and ztunnel with HBONE) | drafted |
+| Managing TLS Certificates for Gateway API | 67 | 67/Task 1–5; ch67-q01…q14; `ckne` Q14 | 44/Task 2–3 (a CA, SANs); ch44-q05, ch44-q06, ch44-q11; 57/Task 5 (ReferenceGrant) | drafted |
 | Implementing Pod-level Authentication and Authorization | 68 | 68/Task 1–5; ch68-q01…q14 | 36 (Istio PeerAuthentication); 44/Task 4 (client certificates); ch44-q09; 61 walkthrough (SPIFFE identities in ztunnel's log), ch61-q11; 65 (CiliumNetworkPolicy); 66/Task 4 (PeerAuthentication STRICT) | drafted |
 
 ### D5: Observability (15%)
 
 | Competency | Primary chapter | Lab tasks | Groundwork elsewhere | Status |
 | --- | --- | --- | --- | --- |
-| Analyzing Network Health Using Metrics | 69 | 69/Task 1–5; ch69-q01…q14 | 42 (TCP), 52 (retransmissions); 58 (Hubble flows and drops); 61 (Istio sidecars); 65 (Cilium's HTTP rules) | drafted |
+| Analyzing Network Health Using Metrics | 69 | 69/Task 1–5; ch69-q01…q14; `ckne` Q15 | 42 (TCP), 52 (retransmissions); 58 (Hubble flows and drops); 61 (Istio sidecars); 65 (Cilium's HTTP rules) | drafted |
 | Troubleshooting End-to-End Network Performance with Tracing | 70 | 70/Task 1–5; ch70-q01…q14 | 41 (traceroute, mtr in the walkthrough); 44 (HTTP headers); 58 (Hubble); 61 (Istio sidecars, retries); 69 (latency and error ratios) | drafted |
-| Auditing Traffic with Logs | 71 | 71/Task 1–5; ch71-q01…q14 | 35 (the API server's audit log); 38/Task 3–4 (captures as a record of traffic); 56 (CoreDNS's log plugin); 58 (Hubble); 64, 65 (policy verdicts) | drafted |
+| Auditing Traffic with Logs | 71 | 71/Task 1–5; ch71-q01…q14; `ckne` Q16, Q17 | 35 (the API server's audit log); 38/Task 3–4 (captures as a record of traffic); 56 (CoreDNS's log plugin); 58 (Hubble); 64, 65 (policy verdicts) | drafted |
 
 ## Gaps found and how they were closed
 

@@ -247,8 +247,9 @@ on the VMs), timed, then the two killer.sh sessions.
 | 12 | 69 to 71 (Part X) | Labs; mock exam `part10`, timed |
 | 13–14 | 72, 73; review | Bookmark the Cilium and Istio pages from Chapter 73; the CKNE simulator (`make mock EXAM=ckne`), timed; the Linux Foundation's practice simulator; then set 2 (`make mock EXAM=ckne2`) as the fresh measure |
 
-The chapters and simulators of Parts VI to X are all written (48 to 71). The
-full simulators are still to come (see `ROADMAP.md`).
+The chapters and simulators of Parts VI to X are all written (48 to 71), and
+so is the first full simulator, `ckne`. Set 2 (`ckne2`) is still to come (see
+`ROADMAP.md`).
 Service Networking and DNS, and Network Security and Policy, are a quarter of
 the exam each: Parts VII and IX deserve a second pass.
 
