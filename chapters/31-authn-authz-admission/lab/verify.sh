@@ -40,6 +40,12 @@ dry_run() {
   return "$rc"
 }
 
+# refused <namespace> [kubectl flags...]: the policy refuses a Deployment without
+# the label there. The API server takes a few seconds to enforce a new policy
+# and binding, so a check right after creating them tries for a short while.
+refused_now() { ! dry_run "$1" "$(deploy_yaml probe-bare no)" "${@:2}" && [[ "$DRY_OUT" == *"$LAB_POLICY"* ]]; }
+refused() { (wait_for "the policy to be enforced" 10 refused_now "$@") >/dev/null 2>&1; }
+
 # whoami_with <token>: the username a token authenticates as, using its own kubeconfig
 whoami_with() {
   local cfg
@@ -57,7 +63,7 @@ t1() {
   [[ "$(kubectl get validatingadmissionpolicybinding "$LAB_BINDING" -o jsonpath='{.spec.matchResources.namespaceSelector.matchLabels.kubernetes\.io/metadata\.name}' 2>/dev/null)" == "$LAB_NS" ]] || return 1
   # Behaviour: rejected without the label in the bound Namespace, accepted with it,
   # and accepted without it in a Namespace the binding does not match.
-  ! dry_run "$LAB_NS" "$(deploy_yaml probe-bare no)" && [[ "$DRY_OUT" == *"$LAB_POLICY"* ]] || return 1
+  refused "$LAB_NS" || return 1
   dry_run "$LAB_NS" "$(deploy_yaml probe-team yes)" || return 1
   dry_run "$LAB_PSA_NS" "$(deploy_yaml probe-bare no)"
 }
@@ -80,7 +86,7 @@ t4() {
   ! can delete deployments.apps "$LAB_NS" || return 1
   ! can create deployments.apps "$LAB_PSA_NS" || return 1
   # Authorization allows the request, and admission still applies the policy.
-  ! dry_run "$LAB_NS" "$(deploy_yaml probe-bare no)" --as="$SA" && [[ "$DRY_OUT" == *"$LAB_POLICY"* ]] || return 1
+  refused "$LAB_NS" --as="$SA" || return 1
   dry_run "$LAB_NS" "$(deploy_yaml probe-team yes)" --as="$SA"
 }
 

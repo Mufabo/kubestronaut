@@ -43,6 +43,9 @@ The `namespaceSelector` on the binding is what keeps the policy inside `ch31-app
 Without it, the policy would apply to every Deployment in the cluster. The
 `has(...)` guard stops a Deployment with no labels at all from producing an error.
 To test, run `kubectl -n ch31-apps apply --dry-run=server -f deployment.yaml`.
+The API server takes a few seconds to enforce a new policy and binding: if a
+Deployment without the label is still accepted right after you created them,
+try again.
 
 ## Task 2: enforce restricted on ch31-restricted
 
