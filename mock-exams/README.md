@@ -1,8 +1,7 @@
 # Mock exams
 
 Timed, scored exam simulators, one at the end of each Part and one or two per
-certification. The second full CKNE simulator (`ckne2`) is still to come; see
-`ROADMAP.md`.
+certification.
 
 ## Multiple-choice practice exams
 
@@ -45,6 +44,7 @@ it asks for is right.
 | [`part9`](part9/part9.md) | Part IX (Chapters 64 to 68), CKNE Network Security and Policy, on the `cilium-kpr` profile with Istio and cert-manager | 8 | 60 min | 67% |
 | [`part10`](part10/part10.md) | Part X (Chapters 69 to 71), CKNE Observability, on the `cilium-kpr` profile with Istio, Prometheus, and Jaeger | 8 | 60 min | 67% |
 | [`ckne`](ckne/ckne.md) | The full CKNE: every domain, weighted as in the curriculum, all of it with Cilium, on the `cilium-kpr` profile | 17 | 120 min | 67% |
+| [`ckne2`](ckne2/ckne2.md) | CKNE set 2: 17 more questions, none repeated from `ckne`, on the two connected clusters of the `multi` profile, with Istio and Multus | 17 | 120 min | 67% |
 
 ```bash
 make cluster                       # once

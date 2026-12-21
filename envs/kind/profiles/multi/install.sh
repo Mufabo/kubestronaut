@@ -44,6 +44,13 @@ common=(
 )
 chart=(cilium --repo https://helm.cilium.io --version "$CILIUM_VERSION" --namespace kube-system)
 
+# coredns_has_clusterset <context>: the chart's hook Job has edited the Corefile.
+coredns_has_clusterset() {
+  local corefile
+  corefile="$(kubectl --context "$1" -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' 2>/dev/null)" || return 1
+  grep -q 'multicluster clusterset.local' <<<"$corefile"
+}
+
 # install_cilium <cluster name> <cluster ID>
 install_cilium() {
   local name=$1 id=$2 ctx="kind-$1" images
@@ -58,6 +65,14 @@ install_cilium() {
   kubectl --context "$ctx" -n kube-system rollout status deployment/clustermesh-apiserver --timeout=300s >/dev/null
   kubectl --context "$ctx" wait --for=condition=Ready nodes --all --timeout=300s >/dev/null
   kubectl --context "$ctx" -n kube-system rollout status deployment/coredns --timeout=300s >/dev/null
+  # The chart configures CoreDNS for clusterset.local with a Job that runs as a
+  # hook after every Helm upgrade. Once is enough, and `cilium clustermesh
+  # connect` is a Helm upgrade too: on a busy machine it gives up before that
+  # Job ends. CoreDNS keeps its configuration when the hook is switched off.
+  wait_for "CoreDNS of ${name} to be configured for clusterset.local" 300 coredns_has_clusterset "$ctx"
+  helm upgrade --kube-context "$ctx" cilium "${chart[@]}" --reuse-values \
+    --set clustermesh.mcsapi.corednsAutoConfigure.enabled=false --wait --timeout 10m >/dev/null
+  kubectl --context "$ctx" -n kube-system rollout status daemonset/cilium --timeout=300s >/dev/null
 }
 
 install_cilium "$CLUSTER_NAME" 1

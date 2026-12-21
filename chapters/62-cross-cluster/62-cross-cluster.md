@@ -79,7 +79,10 @@ Once connected, every agent knows every Pod in both clusters: its address,
 its node, and its identity. Pod-to-Pod traffic needs no gateway: the agent
 sends a packet for a remote Pod through the VXLAN tunnel to the remote node,
 just as it does for a Pod on another node of its own cluster. Network
-policies can then match Pods of the other cluster too.
+policies can then match Pods of the other cluster too, but only when they
+name it: by default a policy's selectors match Pods of its own cluster only,
+even when a Pod of the other cluster carries the same labels. Chapter 65
+shows the label that names a cluster.
 
 `cilium clustermesh connect` does the joining: it reads each cluster's API
 server address and certificates and adds them to the other cluster's Cilium

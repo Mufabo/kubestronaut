@@ -76,6 +76,14 @@ The labels inside a selector can carry a source prefix: `k8s:` means a label
 that came from Kubernetes, so `k8s:io.kubernetes.pod.namespace` is the
 namespace label Cilium adds to every Pod's identity (Chapter 64, Step 8).
 
+Every identity also carries `k8s:io.cilium.k8s.policy.cluster`, the name of
+the Pod's cluster (`default` when the cluster has no name). It matters once
+clusters are connected with ClusterMesh (Chapter 62): there, a selector that
+names no cluster matches only Pods of the policy's own cluster (the agents'
+setting `policy-default-local-cluster`). A policy admits Pods of another
+cluster by naming it, for example `app: reporter` together with
+`io.cilium.k8s.policy.cluster: kbook2` in one `fromEndpoints` selector.
+
 Policies add up as in Chapter 64: a Pod is isolated in a direction once any
 policy (standard or Cilium) with rules for that direction selects it, and
 the allows of all of them form a union. `kubectl get cnp` shows a `VALID`

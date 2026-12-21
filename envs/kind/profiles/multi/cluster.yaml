@@ -10,6 +10,14 @@ networking:
   kubeProxyMode: "none"
   podSubnet: 10.244.0.0/16
   serviceSubnet: 10.96.0.0/16
+# containerd reads every container's statistics from its cgroup files about
+# once a second, through the Pod's shim (measured: 60 read calls a second per
+# Pod). Four nodes on one machine pay for that all the time, and the kubelet
+# does not use those numbers: it has cAdvisor. Every 30 seconds is enough.
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.cri.v1.runtime"]
+      stats_collect_period = "30s"
 nodes:
   - role: control-plane
   - role: worker

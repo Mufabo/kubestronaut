@@ -110,7 +110,7 @@ jobs:
           tar -xzf helm.tar.gz linux-amd64/helm
           sudo mv linux-amd64/helm /usr/local/bin/helm
           helm version --short
-      - name: Install the pinned cilium CLI (Chapter 62 connects its clusters with it)
+      - name: Install the pinned cilium CLI (Chapter 62 and the ckne2 simulator connect their clusters with it)
         run: |
           set -a; source versions.env; set +a
           base="https://github.com/cilium/cilium-cli/releases/download/${CILIUM_CLI_VERSION}"
@@ -123,7 +123,7 @@ jobs:
           # chart by every "helm ... cilium --repo" the labs run from here.
           rm -f cilium cilium.tar.gz cilium.tar.gz.sha256sum
           cilium version --client
-      - name: Install the pinned istioctl (Chapters 66 and 68 to 71, and the Part simulators part8 to part10)
+      - name: Install the pinned istioctl (Chapters 66 and 68 to 71, and the simulators part8 to part10 and ckne2)
         run: |
           set -a; source versions.env; set +a
           tarball="istioctl-${ISTIO_VERSION}-linux-amd64.tar.gz"

@@ -157,6 +157,16 @@ forgotten workload policy can therefore switch mutual TLS off where the
 namespace says `STRICT`. `istioctl x describe pod` shows the result for a
 Pod, port by port.
 
+PeerAuthentication is the server's side. The client's side is a
+DestinationRule (Chapter 61): its `trafficPolicy.tls.mode` says what the
+sidecars send to that host. Without one, auto mTLS decides, and that is
+almost always what you want. `ISTIO_MUTUAL` asks for mutual TLS with the
+mesh's certificates, and `DISABLE` for plain text, whatever the server
+accepts. A `DISABLE` rule left over from before a namespace went `STRICT`
+makes every call from a sidecar fail with a 503 ("upstream connect error or
+disconnect/reset before headers"). `istioctl x describe pod` lists the
+DestinationRule next to the PeerAuthentications.
+
 ### Packet walk: a mesh request under WireGuard
 
 ```mermaid
